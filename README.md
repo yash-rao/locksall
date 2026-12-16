@@ -51,7 +51,11 @@ For real emails, also add SMTP settings:
 
 The same email setup powers password reset emails and early-access acknowledgement emails.
 
-The Vercel build command runs `npm run db:deploy` before `npm run build`. If `DATABASE_URL` is set, this syncs the Prisma schema to the connected database. If `DATABASE_URL` is missing, the build continues, but runtime database features will return a clear configuration message.
+Vercel runs `npm run build` for preview and production deployments. It generates Prisma Client without modifying the database. This keeps a preview branch from changing the schema used by another deployment.
+
+For a new database or a schema change, review the schema and run `npm run db:deploy` separately with `DATABASE_URL` set to the intended database before release. Use separate preview and production databases. If Prisma warns about data loss, reconcile the schemas before continuing.
+
+On Vercel, password resets require working SMTP settings. Direct test reset links are available only in local development when SMTP is missing.
 
 ## Scripts
 
