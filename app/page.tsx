@@ -1,12 +1,13 @@
 "use client";
 
-import Image from "next/image";
+import Vault from "@/components/vault/Vault";
+import { scenarios } from "@/lib/prototype/incident-types";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import {
-  ArrowRight, BriefcaseBusiness, ChevronDown, CirclePlay, History, LockKeyhole,
-  Menu, ShieldCheck, Users, Wallet, X,
+  ArrowRight, Plane, ChevronDown, CirclePlay, History, LockKeyhole,
+  Menu, ShieldCheck, Smartphone, Wallet, X,
 } from "lucide-react";
 import Brand from "@/components/Brand";
 import Demo from "./Demo";
@@ -16,25 +17,26 @@ import s from "./page.module.css";
 const links = [
   ["Features", "#features"],
   ["How it works", "#how-it-works"],
-  ["Use cases", "#usecases"],
+  ["Practice drills", "#usecases"],
   ["FAQ", "#faq"],
 ];
 
 const features = [
-  { Icon: LockKeyhole, title: "One-tap lock", copy: "Lock all your cards at once, even across different banks." },
-  { Icon: ShieldCheck, title: "Private by design", copy: "Only the last four digits appear on your dashboard." },
-  { Icon: History, title: "Activity history", copy: "See when each card was locked or unlocked in one timeline." },
+  { Icon: LockKeyhole, title: "One-tap lock", copy: "Lock the cards you choose and retry missed responses." },
+  { Icon: ShieldCheck, title: "Guided recovery", copy: "Follow a checklist before restoring access." },
+  { Icon: History, title: "Incident replay", copy: "Replay each step and save a report of your drill." },
 ];
 
-const useCases = [
-  { Icon: Wallet, label: "Lost wallet", title: "Your wallet isn’t where you left it.", copy: "Practice locking all the cards you carry. Review the response for each card and see which ones still need attention." },
-  { Icon: Users, label: "Family safety", title: "A student loses a card on a trip.", copy: "Walk through the steps together using sample cards. Practice finding the right card by its last four digits, then check that it’s locked." },
-  { Icon: BriefcaseBusiness, label: "Business cards", title: "A company bag goes missing.", copy: "Rehearse a response with a set of business cards. Use the activity history to tell your finance team which cards were locked and when." },
-];
+const drills = [
+  { Icon: Wallet, key: "wallet", title: "Your wallet isn’t where you left it.", copy: "Choose the cards you carry. Find out which banks responded and retry only the cards that still need attention." },
+  { Icon: Smartphone, key: "phone", title: "Someone took your phone.", copy: "Lock the cards in your digital wallet. Work through the steps to regain control before restoring access." },
+  { Icon: Plane, key: "travel", title: "Your bag goes missing abroad.", copy: "Lock the cards in your bag while keeping a backup available. Leave them locked if you’re unsure they’re safe." },
+] as const;
 
 const questions = [
   ["Can LocksAll lock my real cards?", "No. LocksAll is a prototype. All bank responses are simulated. If you lose a card or suspect fraud, contact your bank immediately or lock the card in your bank’s app."],
   ["Do I need to enter my card details?", "The demo uses sample cards. In your account, you can give a test card a name, a provider and four identifying digits. Never enter a full card number, PIN or security code."],
+  ["What happens during a practice drill?", "Choose the test cards involved in a simulated emergency. Check the bank responses, retry any timeouts and follow the recovery checklist. Your progress is saved to your account. Cards that were locked before the drill stay locked during recovery."],
   ["What’s the difference between the demo and an account?", "Try the demo without signing in. It resets when you reload the page. A LocksAll account lets you manage your own test cards and review recent activity across visits."],
   ["Can I unlock the cards again?", "Yes. Choose Unlock all cards in the demo or dashboard, or manage a single test card from your account. Check each status to confirm the result."],
   ["What happens when I join early access?", "We’ll save your email so we can contact you about LocksAll updates. You can try the demo and create a prototype account right away."],
@@ -44,7 +46,8 @@ export default function Home() {
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scenario, setScenario] = useState(0);
-  const current = useCases[scenario];
+  const current = drills[scenario];
+  const destination = `/prototype?scenario=${current.key}`;
 
   useEffect(() => {
     // Older sign-in links used an anchor for the dashboard.
@@ -82,7 +85,7 @@ export default function Home() {
             <div className={s.copy}>
               <a className={s.badge} href="#early-access">Now in early access</a>
               <h1>All your cards.<br /><span>One lock.</span></h1>
-              <p>Lock and unlock all your payment cards in one tap. Stay in control when your wallet goes missing.</p>
+              <p>Practice locking all your cards in one tap. See each bank’s response and recover at your own pace.</p>
               <div className={s.actions}>
                 <Link className={s.button} href={session ? "/prototype" : "/login?mode=signup"}>
                   {session ? "Dashboard" : "Get started"} <ArrowRight size={20} />
@@ -91,10 +94,7 @@ export default function Home() {
               </div>
               <div className={s.note}><ShieldCheck size={17} /> Simulated demo. No bank details required.</div>
             </div>
-            <div className={s.visual} aria-hidden="true">
-              <div className={s.orbits}><i /><i /><i /></div>
-              <Image src="/locksall-cards.webp" alt="" width={1402} height={1122} unoptimized preload />
-            </div>
+            <Vault />
           </div>
         </section>
 
@@ -111,20 +111,22 @@ export default function Home() {
 
         <section id="usecases" className={`${s.wrap} ${s.section} ${s.split}`}>
           <div>
-            <p className={s.eyebrow}>Use cases</p>
+            <p className={s.eyebrow}>Practice drills</p>
             <h2 className={s.heading}>Practice for the unexpected.</h2>
             <div className={s.choices} role="group" aria-label="Choose a scenario">
-              {useCases.map(({ label, Icon }, index) => (
-                <button key={label} onClick={() => setScenario(index)} aria-pressed={scenario === index}>
-                  <Icon size={18} />{label}
+              {drills.map(({ key, Icon }, index) => (
+                <button key={key} onClick={() => setScenario(index)} aria-pressed={scenario === index}>
+                  <Icon size={18} />{scenarios[key].title}
                 </button>
               ))}
             </div>
           </div>
-          <article className={s.scenario} aria-live="polite">
+          <article className={s.scenario} aria-live="polite" key={current.key}>
             <current.Icon size={34} />
             <h3>{current.title}</h3><p>{current.copy}</p>
-            <a href="#demo">Try the demo <ArrowRight size={18} /></a>
+            <Link href={session ? destination : { pathname: "/login", query: { callbackUrl: destination } }}>
+              {session ? "Set up this drill" : "Sign in to practice"} <ArrowRight size={18} />
+            </Link>
           </article>
         </section>
 

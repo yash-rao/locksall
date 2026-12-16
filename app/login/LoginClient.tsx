@@ -4,10 +4,13 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { scenarios } from "@/lib/prototype/incident-types";
 import PasswordField from "./PasswordField";
 import styles from "./LoginClient.module.css";
 
-const returnPaths = new Set(["/", "/account", "/admin", "/prototype"]);
+const returnPaths = new Set(["/", "/account", "/admin", "/prototype",
+  ...Object.keys(scenarios).map(key => `/prototype?scenario=${key}`),
+]);
 
 export default function LoginClient() {
   const router = useRouter();

@@ -1,65 +1,28 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { cardInput } from "@/lib/prototype/card-input";
+import { walletRequest } from "@/lib/prototype/requests";
 import { addAudit } from "@/lib/prototype/store";
-import { requireUser } from "@/lib/session";
 
-function cleanCardInput(body: Record<string, unknown>) {
-  const label = typeof body.label === "string" ? body.label.trim() : "";
-  const provider = typeof body.provider === "string" ? body.provider.trim() : "";
-  const type = typeof body.type === "string" ? body.type.trim() : "";
-  const last4 = typeof body.last4 === "string" ? body.last4.trim() : "";
-
-  return { label, provider, type, last4 };
+export function GET(request: Request) {
+  return walletRequest(request, async ({ db, userId, incident }) => {
+    const cards = await db.card.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    const drillCardIds = incident && incident.phase !== "closed" ? incident.cards.map(card => card.id) : [];
+    return NextResponse.json({ ok: true, cards, drillCardIds });
+  }, false);
 }
 
-export async function GET() {
-  const user = await requireUser();
-
-  if (!user) {
-    return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 });
-  }
-
-  const cards = await prisma.card.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "asc" },
+export function POST(request: Request) {
+  return walletRequest(request, async ({ db, userId }, body) => {
+    const card = await db.card.create({ data: { userId, ...cardInput(body) } });
+    await addAudit(userId, {
+      type: "CARD_ADDED",
+      source: "WEB",
+      message: `${card.label} ending ${card.last4} was added.`,
+      meta: { cardId: card.id },
+    }, db);
+    return NextResponse.json({ ok: true, card }, { status: 201 });
   });
-
-  return NextResponse.json({ ok: true, cards });
-}
-
-export async function POST(request: Request) {
-  const user = await requireUser();
-
-  if (!user) {
-    return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 });
-  }
-
-  const body = await request.json().catch(() => ({}));
-  const { label, provider, type, last4 } = cleanCardInput(body);
-
-  if (!label || !provider || !/^\d{4}$/.test(last4)) {
-    return NextResponse.json(
-      { ok: false, message: "Add a card name, provider, and exactly 4 digits for last 4." },
-      { status: 400 }
-    );
-  }
-
-  const card = await prisma.card.create({
-    data: {
-      userId: user.id,
-      label,
-      provider,
-      type: type || null,
-      last4,
-    },
-  });
-
-  await addAudit(user.id, {
-    type: "CARD_ADDED",
-    source: "WEB",
-    message: `${label} ending ${last4} was added.`,
-    meta: { cardId: card.id },
-  });
-
-  return NextResponse.json({ ok: true, card }, { status: 201 });
 }

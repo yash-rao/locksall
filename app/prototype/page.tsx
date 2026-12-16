@@ -2,18 +2,18 @@
 
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { History, LockKeyhole, LockKeyholeOpen } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { ArrowRight, ChevronRight, History, LockKeyhole, LockKeyholeOpen, NotebookTabs } from "lucide-react";
+import { scenarios, type Incident, type Scenario } from "@/lib/prototype/incident-types";
 import type { AuditEvent, Card } from "@/lib/prototype/store";
 import AccountShell, { MaskedCard } from "../account/AccountShell";
 import ui from "../account/account.module.css";
+import { useWallet } from "./useWallet";
+import { ActiveDrill, Setup } from "./Drill";
+import Report from "./Report";
+import LockDial from "./LockDial";
 import s from "./dashboard.module.css";
-
-type Snapshot = { cards: Card[]; audit: AuditEvent[] };
-type Action = "block" | "unblock";
-
-const login = "/login?callbackUrl=/prototype";
 
 function describeEvent(event: AuditEvent, cards: Card[]) {
   if (event.type === "BLOCK_ALL_REQUESTED") return "Requested a lock on all cards.";
@@ -29,96 +29,92 @@ function describeEvent(event: AuditEvent, cards: Card[]) {
   return event.message;
 }
 
-export default function Dashboard() {
+function Activity({ cards, audit, history, showReport }: {
+  cards: Card[]; audit: AuditEvent[]; history: Incident[]; showReport: (drill: Incident) => void;
+}) {
+  return (
+    <section className={ui.panel}>
+      {history.length > 0 && (
+        <>
+          <div className={ui.panelHead}><h2><NotebookTabs size={22} /> Recent drills</h2></div>
+          <div className={s.reports}>
+            {history.map(item => (
+              <button key={item.id} onClick={() => showReport(item)}>
+                <span>
+                  <strong>{scenarios[item.scenario].title}</strong>
+                  <time dateTime={item.startedAt}>{new Date(item.startedAt).toLocaleString()}</time>
+                </span>
+                <span>Report <ChevronRight size={16} /></span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <div className={ui.panelHead}><h2><History size={22} /> Activity history</h2></div>
+      {!audit.length && <p className={ui.empty}>Start a drill or lock your cards to see the first event here.</p>}
+      <div className={s.timeline}>
+        {audit.map(event => (
+          <article key={event.id}>
+            <time dateTime={event.ts}>{new Date(event.ts).toLocaleString()}</time>
+            <p>{describeEvent(event, cards)}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Wallet({ login, initial, admin }: { login: string; initial: Scenario | null; admin: boolean }) {
   const router = useRouter();
-  const { data: session, status } = useSession();
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [action, setAction] = useState<Action | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [notice, setNotice] = useState("");
-
-  useEffect(() => {
-    if (status === "unauthenticated") router.replace(login);
-    if (status !== "authenticated" || action) return;
-
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-
-    async function refresh() {
-      try {
-        const response = await fetch("/api/prototype/state", { signal: controller.signal });
-        if (response.status === 401) {
-          router.replace(login);
-          return;
-        }
-        if (!response.ok) throw new Error();
-        const data = await response.json();
-        setSnapshot(data.state);
-        setLoadError(false);
-      } catch {
-        if (controller.signal.aborted) return;
-        setLoadError(true);
-      }
-      if (!controller.signal.aborted) timer = setTimeout(refresh, 10000);
-    }
-
-    refresh();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [action, status, router]);
-
-  async function act(next: Action) {
-    setAction(next);
-    setNotice("");
-    try {
-      const response = await fetch(`/api/prototype/${next}-all`, { method: "POST" });
-      if (response.status === 401) {
-        router.replace(login);
-        return;
-      }
-      if (!response.ok) throw new Error();
-      const result = await response.json();
-      if (!result.ok) setNotice("Some simulated banks didn’t respond. Review each status and try again.");
-    } catch {
-      setNotice("Couldn’t confirm the request. Check your card statuses before trying again.");
-    } finally {
-      // Restarting the refresh effect pulls the latest issuer responses immediately.
-      setAction(null);
-    }
-  }
-
-  const cards = snapshot?.cards ?? [];
-  const audit = snapshot?.audit ?? [];
+  const { snapshot, run, pending, notice, loadError, busy } = useWallet(login);
+  const [setup, setSetup] = useState(initial);
+  const [report, setReport] = useState<Incident | null>(null);
+  const { cards = [], audit = [], history = [], incident } = snapshot ?? {};
+  const current = incident && incident.phase !== "closed" ? incident : null;
   const locked = cards.filter(card => card.status === "BLOCKED").length;
-  const busy = !!action || loadError;
+
+  function dismiss() {
+    setSetup(null);
+    if (initial) router.replace("/prototype", { scroll: false });
+  }
 
   return (
     <AccountShell
       title="Card dashboard"
       subtitle="This is a simulation. Actions here won’t affect real cards or bank accounts."
-      dashboardView
-      isAdmin={session?.user?.role === "ADMIN"}
-      loading={!session || (!snapshot && !loadError)}
+      dashboardView isAdmin={admin} loading={!snapshot && !loadError}
     >
       {loadError && <p role="alert" className={ui.error}>Card status unavailable. Retrying automatically…</p>}
       {notice && <p role="alert" className={ui.error}>{notice}</p>}
-      {snapshot && (
+      {snapshot && (current ? (
         <>
-          <section className={s.controls}>
-            <div aria-live="polite">
-              <h2>{locked} of {cards.length} cards locked</h2>
-              <p>{cards.length - locked} active · {audit.length} recent events</p>
+          <ActiveDrill key={current.id} incident={current} busy={busy} pending={pending} run={run}
+            showReport={result => { setReport(result); dismiss(); }} />
+          <Activity cards={cards} audit={audit} history={history} showReport={setReport} />
+        </>
+      ) : setup ? (
+        <Setup initial={setup} cards={cards} busy={busy} pending={pending} run={run} dismiss={dismiss} />
+      ) : (
+        <>
+          <section className={s.hero}>
+            <div>
+              <p className={s.kicker}>Wallet overview</p>
+              <h2 aria-live="polite">{locked} of {cards.length} cards locked</h2>
+              <p>{!cards.length ? "Add a test card from your account to start a new drill." : locked === cards.length ? "Unlock at least one test card to practice a new drill." :
+                "Practice a lost wallet, stolen phone or travel emergency with your test cards."}</p>
+              <div className={s.actions}>
+                <button className={s.solid} disabled={busy || locked === cards.length} onClick={() => setSetup("wallet")}>
+                  Start a drill <ArrowRight size={18} />
+                </button>
+                <button disabled={busy || locked === cards.length} onClick={() => run("block")}>
+                  <LockKeyhole size={17} />{pending === "block" ? "Locking…" : "Lock all cards"}
+                </button>
+                <button disabled={busy || !locked} onClick={() => run("unblock")}>
+                  <LockKeyholeOpen size={17} />{pending === "unblock" ? "Unlocking…" : "Unlock all cards"}
+                </button>
+              </div>
             </div>
-            <div className={s.buttons}>
-              <button disabled={busy || locked === cards.length} onClick={() => act("block")}>
-                <LockKeyhole size={17} />{action === "block" ? "Locking…" : "Lock all cards"}
-              </button>
-              <button disabled={busy || locked === 0} onClick={() => act("unblock")}>
-                <LockKeyholeOpen size={17} />{action === "unblock" ? "Unlocking…" : "Unlock all cards"}
-              </button>
-            </div>
+            <LockDial count={locked} total={cards.length} choosing={false} scanning={!!pending} />
           </section>
           <div className={s.columns}>
             <section className={ui.panel}>
@@ -127,25 +123,37 @@ export default function Dashboard() {
                 <Link href="/account" className={ui.secondary}>Manage cards</Link>
               </div>
               {cards.map(card => (
-                <article key={card.id} className={ui.cardRow}><MaskedCard {...card} /></article>
+                <article key={card.id} className={`${ui.cardRow} ${s.card}`}>
+                  <MaskedCard {...card} />
+                </article>
               ))}
               {!cards.length && <p className={ui.empty}>Add a test card from your account.</p>}
             </section>
-            <section className={ui.panel}>
-              <div className={ui.panelHead}><h2><History size={22} /> Activity history</h2></div>
-              {!audit.length && <p className={ui.empty}>Lock your cards to see the first event here.</p>}
-              <div className={s.timeline}>
-                {audit.map(event => (
-                  <article key={event.id}>
-                    <time dateTime={event.ts}>{new Date(event.ts).toLocaleString()}</time>
-                    <p>{describeEvent(event, cards)}</p>
-                  </article>
-                ))}
-              </div>
-            </section>
+            <Activity cards={cards} audit={audit} history={history} showReport={setReport} />
           </div>
         </>
-      )}
+      ))}
+      {report && <Report incident={report} onClose={() => setReport(null)} />}
     </AccountShell>
   );
+}
+
+function SessionDashboard() {
+  const router = useRouter();
+  const { data: session, status } = useSession();
+  const scenario = useSearchParams().get("scenario");
+  const initial = scenario === "wallet" || scenario === "phone" || scenario === "travel" ? scenario : null;
+  const login = "/login?callbackUrl=" + encodeURIComponent(initial ? `/prototype?scenario=${initial}` : "/prototype");
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.replace(login);
+  }, [login, status, router]);
+
+  return session
+    ? <Wallet key={session.user.id} admin={session.user.role === "ADMIN"} initial={initial} login={login} />
+    : <p className={ui.empty} role="status">Opening dashboard…</p>;
+}
+
+export default function Dashboard() {
+  return <Suspense fallback={<p className={ui.empty} role="status">Opening dashboard…</p>}><SessionDashboard /></Suspense>;
 }
