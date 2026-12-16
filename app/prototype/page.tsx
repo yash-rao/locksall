@@ -7,7 +7,8 @@ import { Suspense, useEffect, useState } from "react";
 import { ArrowRight, ChevronRight, History, LockKeyhole, LockKeyholeOpen, NotebookTabs } from "lucide-react";
 import { scenarios, type Incident, type Scenario } from "@/lib/prototype/incident-types";
 import type { AuditEvent, Card } from "@/lib/prototype/store";
-import AccountShell, { MaskedCard } from "../account/AccountShell";
+import CardDeck from "./CardDeck";
+import AccountShell from "../account/AccountShell";
 import ui from "../account/account.module.css";
 import { useWallet } from "./useWallet";
 import { ActiveDrill, Setup } from "./Drill";
@@ -67,6 +68,7 @@ function Activity({ cards, audit, history, showReport }: {
 function Wallet({ login, initial, admin }: { login: string; initial: Scenario | null; admin: boolean }) {
   const router = useRouter();
   const { snapshot, run, pending, notice, loadError, busy } = useWallet(login);
+  const [focusCard, setFocusCard] = useState<string | null>(null);
   const [setup, setSetup] = useState(initial);
   const [report, setReport] = useState<Incident | null>(null);
   const { cards = [], audit = [], history = [], incident } = snapshot ?? {};
@@ -74,6 +76,7 @@ function Wallet({ login, initial, admin }: { login: string; initial: Scenario | 
   const locked = cards.filter(card => card.status === "BLOCKED").length;
 
   function dismiss() {
+    setFocusCard(null);
     setSetup(null);
     if (initial) router.replace("/prototype", { scroll: false });
   }
@@ -93,7 +96,7 @@ function Wallet({ login, initial, admin }: { login: string; initial: Scenario | 
           <Activity cards={cards} audit={audit} history={history} showReport={setReport} />
         </>
       ) : setup ? (
-        <Setup initial={setup} cards={cards} busy={busy} pending={pending} run={run} dismiss={dismiss} />
+        <Setup focusCard={focusCard} initial={setup} cards={cards} busy={busy} pending={pending} run={run} dismiss={dismiss} />
       ) : (
         <>
           <section className={s.hero}>
@@ -122,11 +125,13 @@ function Wallet({ login, initial, admin }: { login: string; initial: Scenario | 
                 <h2>My cards <span>{cards.length}</span></h2>
                 <Link href="/account" className={ui.secondary}>Manage cards</Link>
               </div>
-              {cards.map(card => (
-                <article key={card.id} className={`${ui.cardRow} ${s.card}`}>
-                  <MaskedCard {...card} />
-                </article>
-              ))}
+              {!!cards.length && (
+                <CardDeck cards={cards} busy={busy} onPractice={id => {
+                  setFocusCard(id);
+                  setSetup("wallet");
+                  window.scrollTo({ top: 0 });
+                }} />
+              )}
               {!cards.length && <p className={ui.empty}>Add a test card from your account.</p>}
             </section>
             <Activity cards={cards} audit={audit} history={history} showReport={setReport} />

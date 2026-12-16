@@ -20,11 +20,11 @@ const options = [
   { key: "travel", Icon: Plane },
 ] as const;
 
-export function Setup({ cards, initial, dismiss, busy, run, pending }: Controls & {
-  cards: Card[]; initial: Scenario; dismiss: () => void;
+export function Setup({ cards, focusCard, initial, dismiss, busy, run, pending }: Controls & {
+  cards: Card[]; focusCard: string | null; initial: Scenario; dismiss: () => void;
 }) {
   const [scenario, setScenario] = useState(initial);
-  const [selected, setSelected] = useState(() => cards.filter(c => c.status === "ACTIVE")
+  const [selected, setSelected] = useState(() => focusCard ? [focusCard] : cards.filter(c => c.status === "ACTIVE")
     .slice(0, MAX_INCIDENT_CARDS).map(c => c.id));
   const chosen = cards.filter(card => selected.includes(card.id));
   const active = chosen.filter(card => card.status === "ACTIVE").length;
