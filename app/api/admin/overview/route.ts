@@ -33,7 +33,7 @@ export async function GET() {
     prisma.auditEvent.findMany({
       orderBy: { createdAt: "desc" },
       take: 100,
-      include: { user: { select: { email: true, name: true } } },
+      select: { id: true, type: true, message: true, createdAt: true, user: { select: { email: true, name: true } } },
     }),
   ]);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
@@ -32,6 +33,7 @@ export default function AccountPage() {
   const { status } = useSession();
   const [user, setUser] = useState<User | null>(null);
   const [cards, setCards] = useState<Card[]>([]);
+  const [drillCards, setDrillCards] = useState<string[]>([]);
   const [profile, setProfile] = useState({ name: "", phone: "", address: "" });
   const [newCard, setNewCard] = useState(emptyCard);
   const [adding, setAdding] = useState(false);
@@ -72,6 +74,7 @@ export default function AccountPage() {
           address: accountData.user.address || "",
         });
         setCards(cardsData.cards || []);
+        setDrillCards(cardsData.drillCardIds || []);
       } catch {
         if (!signal.aborted) setError("Unable to load account. Please refresh the page.");
       } finally {
@@ -129,7 +132,7 @@ export default function AccountPage() {
 
   async function toggleCard(card: Card) {
     const status = card.status === "BLOCKED" ? "ACTIVE" : "BLOCKED";
-    const data = await save("/api/account/cards/manage", "PATCH", { ...card, status }, "Card updated.");
+    const data = await save("/api/account/cards/manage", "PATCH", { id: card.id, status }, "Card updated.");
     if (data) setCards((current) => current.map((item) => item.id === data.card.id ? data.card : item));
   }
 
@@ -196,22 +199,29 @@ export default function AccountPage() {
               </button>
             </div>
 
+            {drillCards.length > 0 && (
+              <div className={styles.drillInfo}>
+                <strong>Practice drill in progress</strong>
+                <p>Finish the drill to make changes to the cards in it.</p>
+                <Link href="/prototype">Resume drill →</Link>
+              </div>
+            )}
             <form id="add-card" className={styles.newCard} onSubmit={addCard} hidden={!adding} autoComplete="off">
               <p>Use sample details and enter only the last four digits.</p>
               <div className={styles.fields}>
                 <label>
                   Card name
-                  <input required placeholder="Everyday card" value={newCard.label}
+                  <input required maxLength={80} placeholder="Everyday card" value={newCard.label}
                     onChange={(e) => setNewCard({ ...newCard, label: e.target.value })} />
                 </label>
                 <label>
                   Provider
-                  <input required placeholder="Chase" value={newCard.provider}
+                  <input required maxLength={80} placeholder="Chase" value={newCard.provider}
                     onChange={(e) => setNewCard({ ...newCard, provider: e.target.value })} />
                 </label>
                 <label>
                   Type (optional)
-                  <input placeholder="Visa" value={newCard.type}
+                  <input maxLength={80} placeholder="Visa" value={newCard.type}
                     onChange={(e) => setNewCard({ ...newCard, type: e.target.value })} />
                 </label>
                 <label>
@@ -228,7 +238,9 @@ export default function AccountPage() {
               <article key={card.id} className={styles.cardRow}>
                 <MaskedCard {...card} />
                 <div className={styles.cardActions}>
-                  {removing === card.id ? (
+                  {drillCards.includes(card.id) ? (
+                    <Link className={styles.secondary} href="/prototype">In drill →</Link>
+                  ) : removing === card.id ? (
                     <>
                       <button disabled={pending} onClick={() => setRemoving(null)} className={styles.secondary}>Cancel</button>
                       <button disabled={pending} onClick={() => removeCard(card.id)} className={styles.remove}>Confirm removal</button>

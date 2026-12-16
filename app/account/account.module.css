@@ -470,3 +470,30 @@
     justify-content: space-between;
   }
 }
+
+.drillInfo {
+  background: #edf4ff;
+  color: #173976;
+  border-radius: 14px;
+  margin-bottom: 18px;
+  padding: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.drillInfo a {
+  color: #154acb;
+  display: inline-block;
+  margin-top: 8px;
+  font-weight: 620;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cardArt { transition: transform .34s cubic-bezier(.2,.68,.25,1.5); }
+  .cardRow:hover .cardArt { transform: perspective(140px) rotateY(-15deg) rotateZ(-6deg) translateY(-2px); }
+  .cardRow:has(.blocked) .cardArt { filter: grayscale(.85); }
+  .newCard:not([hidden]), .drillInfo { animation: open .35s ease-out; }
+}
+@keyframes open {
+  from { opacity: 0; transform: translateY(-8px); }
+}
