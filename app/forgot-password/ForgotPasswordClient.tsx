@@ -38,56 +38,34 @@ export default function ForgotPasswordClient() {
   }
 
   return (
-    <main className={`la-page ${styles.authPage}`}>
-      <div className="la-bg" aria-hidden="true">
-        <div className="la-bg-grid" />
+    <form className={styles.form} onSubmit={onSubmit}>
+      <div className={styles.heading}>
+        <h1>Forgot password?</h1>
+        <p>Enter your account email to get a reset link. The link expires in 30 minutes.</p>
       </div>
 
-      <section className={styles.authShell}>
-        <div className={styles.authStory}>
-          <Link className="la-logo" href="/">Locks<span>All</span></Link>
-          <p className="la-kicker">Password recovery</p>
-          <h1>Reset access securely.</h1>
-          <p className={styles.authCopy}>
-            Enter the email on your LocksAll account. We will send a time-limited link to reset your password.
-          </p>
-        </div>
+      <label className={styles.field}>
+        <span>Email address</span>
+        <input
+          type="email"
+          name="email"
+          required
+          placeholder="you@example.com"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          autoComplete="email"
+        />
+      </label>
 
-        <form className={styles.authCard} onSubmit={onSubmit}>
-          <div>
-            <h2>Forgot password</h2>
-            <p className="la-prototype-muted">Reset links expire after 30 minutes.</p>
-          </div>
+      <button className={styles.submit} disabled={loading} type="submit">
+        {loading ? "Sending reset link…" : "Send reset link"}
+      </button>
 
-          <label className={styles.authField}>
-            <span>Email</span>
-            <input
-              type="email"
-              required
-              placeholder="you@example.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              autoComplete="email"
-            />
-          </label>
+      {message && <p role="status" className={styles.message}>{message}</p>}
+      {resetUrl && <Link href={resetUrl}>Open test reset link</Link>}
+      {error && <p role="alert" className={styles.error}>{error}</p>}
 
-          <button className={styles.authSubmit} disabled={loading} type="submit">
-            {loading ? "Sending reset link..." : "Send reset link"}
-          </button>
-
-          {message && <p className={styles.authMessage}>{message}</p>}
-          {resetUrl && (
-            <p className={styles.authMessage}>
-              Test reset link: <Link href={resetUrl}>Open reset page</Link>
-            </p>
-          )}
-          {error && <p className={styles.authError}>{error}</p>}
-
-          <p className="la-prototype-muted">
-            Remembered it? <Link href="/login">Back to sign in</Link>
-          </p>
-        </form>
-      </section>
-    </main>
+      <p className={styles.switch}><Link href="/login">Back to sign in</Link></p>
+    </form>
   );
 }

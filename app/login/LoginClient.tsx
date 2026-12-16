@@ -3,68 +3,38 @@
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import PasswordField from "./PasswordField";
 import styles from "./LoginClient.module.css";
 
-type AuthMode = "signin" | "signup";
+const returnPaths = new Set(["/", "/account", "/admin", "/prototype"]);
 
 export default function LoginClient() {
   const router = useRouter();
   const params = useSearchParams();
-  const callbackUrl = params.get("callbackUrl") || "/#prototype";
+  const requestedPath = params.get("callbackUrl") ?? "";
+  const callbackUrl = returnPaths.has(requestedPath) ? requestedPath : "/prototype";
+  const createAccount = params.get("mode") === "signup";
+  const switchQuery = {
+    ...(!createAccount && { mode: "signup" }),
+    ...(callbackUrl !== "/prototype" && { callbackUrl }),
+  };
 
-  const [mode, setMode] = useState<AuthMode>("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const passwordScore = useMemo(() => {
-    let score = 0;
-    if (password.length >= 8) score += 1;
-    if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
-    if (/\d/.test(password)) score += 1;
-    if (/[^A-Za-z0-9]/.test(password)) score += 1;
-    return score;
-  }, [password]);
-
-  const passwordLabel = ["Too short", "Getting there", "Good", "Strong", "Excellent"][passwordScore];
-
-  function resetStatus(nextMode: AuthMode) {
-    setMode(nextMode);
-    setErr(null);
-    setMessage(null);
-  }
-
-  async function completeSignin() {
-    const res = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-      callbackUrl,
-    });
-
-    if (res?.ok) {
-      router.push(callbackUrl);
-      router.refresh();
-      return true;
-    }
-
-    setErr("Email or password is incorrect.");
-    return false;
-  }
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setErr(null);
-    setMessage(null);
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
     setLoading(true);
 
     try {
-      if (mode === "signup") {
+      if (createAccount) {
         const res = await fetch("/api/signup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -72,145 +42,93 @@ export default function LoginClient() {
         });
 
         const data = await res.json().catch(() => null);
-        if (!res.ok) {
-          throw new Error(data?.message || "Unable to create account.");
-        }
+        if (!res.ok) throw new Error(data?.message || "Unable to create account.");
 
-        setMessage("Account created. Taking you to the prototype...");
+        setMessage("Account created. Signing you in…");
       }
 
-      await completeSignin();
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Something went wrong.";
-      setErr(errorMessage);
-    } finally {
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+        callbackUrl,
+      });
+
+      if (!result?.ok) {
+        throw new Error(createAccount ? "Account created. Please sign in." : "Email or password is incorrect.");
+      }
+
+      router.push(callbackUrl);
+      router.refresh();
+    } catch (err) {
+      setMessage("");
+      setError(err instanceof Error ? err.message : "Something went wrong.");
       setLoading(false);
     }
   }
 
   return (
-    <main className={`la-page ${styles.authPage}`}>
-      <div className="la-bg" aria-hidden="true">
-        <div className="la-bg-grid" />
+    <form className={styles.form} onSubmit={onSubmit}>
+      <div className={styles.heading}>
+        <h1>{createAccount ? "Create your account" : "Welcome back"}</h1>
+        <p>
+          {createAccount ? "Get started with the LocksAll prototype." : "Sign in to your LocksAll account."}
+        </p>
       </div>
 
-      <section className={styles.authShell}>
-        <div className={styles.authStory}>
-          <button className="la-logo" onClick={() => router.push("/")}>Locks<span>All</span></button>
-          <p className="la-kicker">Secure account access</p>
-          <h1>{mode === "signin" ? "Welcome back." : "Create your command center."}</h1>
-          <p className={styles.authCopy}>
-            Sign in to open the emergency card-control prototype, review linked-card status,
-            and keep a timestamped audit trail of every action.
-          </p>
-          <div className={styles.authProof}>
-            <span>Database accounts</span>
-            <span>Hashed passwords</span>
-            <span>Protected prototype routes</span>
-          </div>
-        </div>
+      {createAccount && (
+        <label className={styles.field}>
+          <span>Name <span className={styles.optional}>(optional)</span></span>
+          <input
+            type="text"
+            name="name"
+            placeholder="Your name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            autoComplete="name"
+          />
+        </label>
+      )}
 
-        <form className={styles.authCard} onSubmit={onSubmit}>
-          <div className={styles.authSwitch} role="tablist" aria-label="Authentication mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "signin"}
-              className={mode === "signin" ? styles.active : ""}
-              onClick={() => resetStatus("signin")}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "signup"}
-              className={mode === "signup" ? styles.active : ""}
-              onClick={() => resetStatus("signup")}
-            >
-              Sign up
-            </button>
-          </div>
+      <label className={styles.field}>
+        <span>Email address</span>
+        <input
+          type="email"
+          name="email"
+          required
+          placeholder="you@example.com"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          autoComplete="email"
+        />
+      </label>
 
-          <div>
-            <h2>{mode === "signin" ? "Sign in" : "Start with LocksAll"}</h2>
-            <p className="la-prototype-muted">
-              {mode === "signin"
-                ? "Use your LocksAll account credentials."
-                : "Create an account, then you will be signed in automatically."}
-            </p>
-          </div>
+      <PasswordField
+        key={createAccount ? "signup" : "signin"}
+        value={password}
+        onChange={setPassword}
+        newPassword={createAccount}
+      />
 
-          {mode === "signup" && (
-            <label className={styles.authField}>
-              <span>Name</span>
-              <input
-                type="text"
-                placeholder="Your name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-              />
-            </label>
-          )}
+      <button className={styles.submit} disabled={loading} type="submit">
+        {loading
+          ? createAccount ? "Creating account…" : "Signing in…"
+          : createAccount ? "Create account" : "Sign in"}
+      </button>
 
-          <label className={styles.authField}>
-            <span>Email</span>
-            <input
-              type="email"
-              required
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-            />
-          </label>
+      {message && <p role="status" className={styles.message}>{message}</p>}
+      {error && <p role="alert" className={styles.error}>{error}</p>}
 
-          <label className={styles.authField}>
-            <span>Password</span>
-            <div className={styles.passwordControl}>
-              <input
-                type={showPassword ? "text" : "password"}
-                required
-                minLength={mode === "signup" ? 8 : undefined}
-                placeholder="Enter password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={mode === "signin" ? "current-password" : "new-password"}
-              />
-              <button type="button" onClick={() => setShowPassword((value) => !value)}>
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </div>
-          </label>
-
-          {mode === "signin" && (
-            <p className="la-prototype-muted">
-              <Link href="/forgot-password">Forgot password?</Link>
-            </p>
-          )}
-
-          {mode === "signup" && (
-            <div className={styles.passwordMeter} aria-label="Password strength">
-              <div>
-                {Array.from({ length: 4 }).map((_, index) => (
-                  <span key={index} className={index < passwordScore ? styles.active : ""} />
-                ))}
-              </div>
-              <p>{passwordLabel}. Use 8+ characters with a number for a stronger account.</p>
-            </div>
-          )}
-
-          <button className={styles.authSubmit} disabled={loading} type="submit">
-            {loading
-              ? mode === "signin" ? "Signing in..." : "Creating account..."
-              : mode === "signin" ? "Sign in" : "Create account"}
-          </button>
-
-          {message && <p className={styles.authMessage}>{message}</p>}
-          {err && <p className={styles.authError}>{err}</p>}
-        </form>
-      </section>
-    </main>
+      <p className={styles.switch}>
+        {createAccount ? "Already have an account?" : "New to LocksAll?"}{" "}
+        <Link
+          href={{ pathname: "/login", query: switchQuery }}
+          replace
+          onClick={() => { setError(""); setMessage(""); }}
+        >
+          {createAccount ? "Sign in" : "Create an account"}
+        </Link>
+      </p>
+    </form>
   );
 }

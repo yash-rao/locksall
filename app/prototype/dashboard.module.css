@@ -1,0 +1,75 @@
+.controls, .buttons, .buttons button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.controls {
+  background: radial-gradient(ellipse at top right, #2d67fe, transparent 80%), #10295b;
+  border-radius: 22px;
+  color: white;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: clamp(24px, 3vw, 36px);
+  margin-bottom: 24px;
+  gap: 22px;
+}
+
+.controls h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 640;
+  letter-spacing: -.04em;
+}
+
+.controls p {
+  margin-top: 6px;
+  color: #d4e2ff;
+}
+
+.buttons { flex-wrap: wrap; }
+
+.buttons button {
+  padding: 14px 18px;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1748cc;
+  background: white;
+  border: 1px solid white;
+  border-radius: 12px;
+  transition: transform .2s;
+}
+
+.buttons button:disabled { color: white; background: #ffffff0f; opacity: .65; }
+.buttons button:hover:enabled { transform: translateY(-2px); }
+.buttons button:focus-visible { outline-color: white; }
+
+.columns {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: start;
+  gap: 24px;
+}
+
+.timeline {
+  max-height: 410px;
+  overflow-y: auto;
+  font-size: 15px;
+}
+
+.timeline article {
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.timeline time { color: var(--muted); font-size: 13px; }
+.timeline p { margin-top: 6px; }
+
+@media (max-width: 850px) {
+  .columns { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 500px) {
+  .buttons, .buttons button { width: 100%; }
+}

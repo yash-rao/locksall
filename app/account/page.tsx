@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import AccountShell, { MaskedCard } from "./AccountShell";
 import styles from "./account.module.css";
 
 type User = {
@@ -30,213 +30,234 @@ const emptyCard = { label: "", provider: "", type: "", last4: "" };
 export default function AccountPage() {
   const router = useRouter();
   const { status } = useSession();
-
   const [user, setUser] = useState<User | null>(null);
   const [cards, setCards] = useState<Card[]>([]);
   const [profile, setProfile] = useState({ name: "", phone: "", address: "" });
   const [newCard, setNewCard] = useState(emptyCard);
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  async function loadAccount() {
-    setLoading(true);
-    setError("");
-
-    const [accountRes, cardsRes] = await Promise.all([
-      fetch("/api/account"),
-      fetch("/api/account/cards"),
-    ]);
-
-    if (accountRes.status === 401 || cardsRes.status === 401) {
-      router.push("/login?callbackUrl=/account");
-      return;
-    }
-
-    const accountData = await accountRes.json();
-    const cardsData = await cardsRes.json();
-
-    if (!accountRes.ok || !cardsRes.ok) {
-      setError(accountData?.message || cardsData?.message || "Unable to load account.");
-      setLoading(false);
-      return;
-    }
-
-    setUser(accountData.user);
-    setProfile({
-      name: accountData.user.name || "",
-      phone: accountData.user.phone || "",
-      address: accountData.user.address || "",
-    });
-    setCards(cardsData.cards || []);
-    setLoading(false);
-  }
-
   useEffect(() => {
-    if (status === "unauthenticated") router.push("/login?callbackUrl=/account");
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function loadAccount() {
+      try {
+        const [accountRes, cardsRes] = await Promise.all([
+          fetch("/api/account", { signal }),
+          fetch("/api/account/cards", { signal }),
+        ]);
+
+        if (accountRes.status === 401 || cardsRes.status === 401) {
+          router.replace("/login?callbackUrl=/account");
+          return;
+        }
+
+        const accountData = await accountRes.json();
+        const cardsData = await cardsRes.json();
+        if (signal.aborted) return;
+        if (!accountRes.ok || !cardsRes.ok) {
+          setError(accountData?.message || cardsData?.message || "Unable to load account.");
+          return;
+        }
+
+        setUser(accountData.user);
+        setProfile({
+          name: accountData.user.name || "",
+          phone: accountData.user.phone || "",
+          address: accountData.user.address || "",
+        });
+        setCards(cardsData.cards || []);
+      } catch {
+        if (!signal.aborted) setError("Unable to load account. Please refresh the page.");
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    }
+
+    if (status === "unauthenticated") router.replace("/login?callbackUrl=/account");
     if (status === "authenticated") loadAccount();
-  }, [status]);
+    return () => controller.abort();
+  }, [status, router]);
+
+  async function save(path: string, method: "POST" | "PATCH" | "DELETE", body: object, success: string) {
+    setPending(true);
+    setMessage("");
+    setError("");
+    try {
+      const res = await fetch(path, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 401) {
+        router.replace("/login?callbackUrl=/account");
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.message || "Unable to save your changes.");
+        return;
+      }
+      setMessage(success);
+      return data;
+    } catch {
+      setError("Unable to save your changes. Please try again.");
+    } finally {
+      setPending(false);
+    }
+  }
 
   async function saveProfile(event: React.FormEvent) {
     event.preventDefault();
-    setMessage("");
-    setError("");
-
-    const res = await fetch("/api/account", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(profile),
-    });
-    const data = await res.json();
-
-    if (!res.ok) {
-      setError(data?.message || "Unable to update profile.");
-      return;
-    }
-
-    setUser(data.user);
-    setMessage("Profile updated.");
+    const data = await save("/api/account", "PATCH", profile, "Profile updated.");
+    if (data) setUser(data.user);
   }
 
   async function addCard(event: React.FormEvent) {
     event.preventDefault();
-    setMessage("");
-    setError("");
-
-    const res = await fetch("/api/account/cards", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newCard),
-    });
-    const data = await res.json();
-
-    if (!res.ok) {
-      setError(data?.message || "Unable to add card.");
-      return;
-    }
-
+    const data = await save("/api/account/cards", "POST", newCard, "Card added.");
+    if (!data) return;
     setCards((current) => [...current, data.card]);
     setNewCard(emptyCard);
-    setMessage("Card added safely with masked details only.");
+    setAdding(false);
   }
 
-  async function updateCard(card: Card, changes: Partial<Card>) {
-    setMessage("");
-    setError("");
-
-    const res = await fetch("/api/account/cards/manage", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...card, ...changes }),
-    });
-    const data = await res.json();
-
-    if (!res.ok) {
-      setError(data?.message || "Unable to update card.");
-      return;
-    }
-
-    setCards((current) => current.map((item) => item.id === data.card.id ? data.card : item));
-    setMessage("Card updated.");
+  async function toggleCard(card: Card) {
+    const status = card.status === "BLOCKED" ? "ACTIVE" : "BLOCKED";
+    const data = await save("/api/account/cards/manage", "PATCH", { ...card, status }, "Card updated.");
+    if (data) setCards((current) => current.map((item) => item.id === data.card.id ? data.card : item));
   }
 
   async function removeCard(id: string) {
-    setMessage("");
-    setError("");
-
-    const res = await fetch("/api/account/cards/manage", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    const data = await res.json().catch(() => ({}));
-
-    if (!res.ok) {
-      setError(data?.message || "Unable to remove card.");
-      return;
+    const data = await save("/api/account/cards/manage", "DELETE", { id }, "Card removed.");
+    if (data) {
+      setCards((current) => current.filter((card) => card.id !== id));
+      setRemoving(null);
     }
-
-    setCards((current) => current.filter((card) => card.id !== id));
-    setMessage("Card removed.");
-  }
-
-  if (status === "loading" || loading) {
-    return <main className="la-page"><div className={styles.loading}>Loading secure account...</div></main>;
   }
 
   return (
-    <main className="la-page">
-      <div className="la-bg" aria-hidden="true"><div className="la-bg-grid" /></div>
-      <section className={styles.shell}>
-        <header className={styles.header}>
-          <Link className="la-logo" href="/">Locks<span>All</span></Link>
-          <nav>
-            <Link href="/">Home</Link>
-            {user?.isAdmin && <Link href="/admin">Admin</Link>}
-            <button onClick={() => signOut({ callbackUrl: "/" })}>Logout</button>
-          </nav>
-        </header>
+    <AccountShell
+      title="My account"
+      subtitle="Manage your profile and test cards. Changes here won’t affect your bank."
+      isAdmin={user?.isAdmin}
+      loading={status !== "authenticated" || loading}
+    >
+      {error && <p role="alert" className={styles.error}>{error}</p>}
+      {message && <p role="status" className={styles.message}>{message}</p>}
 
-        <div className={styles.hero}>
-          <p className="la-kicker">Account dashboard</p>
-          <h1>Manage your secure card profile.</h1>
-          <p>Update your personal information and maintain the masked cards that LocksAll can protect during an emergency.</p>
-        </div>
-
-        {(message || error) && (
-          <div className={error ? styles.error : styles.message}>{error || message}</div>
-        )}
-
+      {user && (
         <div className={styles.grid}>
           <form className={styles.panel} onSubmit={saveProfile}>
             <div className={styles.panelHead}>
-              <h2>Personal information</h2>
-              <span>{user?.email}</span>
+              <h2>Personal details</h2>
             </div>
-            <label>Name<input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></label>
-            <label>Phone<input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} /></label>
-            <label>Address<textarea value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} /></label>
-            <button className={styles.primary}>Save profile</button>
+            <div className={styles.identity}>
+              <span className={styles.avatar} aria-hidden="true">{(user.name || user.email)[0]}</span>
+              <div className={styles.details}>
+                <strong>{user.name || "My profile"}</strong>
+                <p>{user.email}</p>
+              </div>
+            </div>
+            <label>
+              Name
+              <input autoComplete="name" value={profile.name}
+                onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
+            </label>
+            <label>
+              Phone
+              <input type="tel" autoComplete="tel" value={profile.phone}
+                onChange={(e) => setProfile({ ...profile, phone: e.target.value })} />
+            </label>
+            <label>
+              Address
+              <textarea autoComplete="street-address" rows={2} value={profile.address}
+                onChange={(e) => setProfile({ ...profile, address: e.target.value })} />
+            </label>
+            <button className={styles.primary} disabled={pending}>Save profile</button>
           </form>
 
-          <form className={styles.panel} onSubmit={addCard}>
+          <section className={styles.panel}>
             <div className={styles.panelHead}>
-              <h2>Add masked card</h2>
-              <span>No full card numbers</span>
+              <h2>My cards <span>{cards.length}</span></h2>
+              <button
+                className={styles.secondary}
+                disabled={pending}
+                aria-expanded={adding}
+                aria-controls="add-card"
+                onClick={() => setAdding(!adding)}
+              >
+                {adding ? "Cancel" : "＋ Add card"}
+              </button>
             </div>
-            <label>Card name<input required placeholder="Chase Freedom" value={newCard.label} onChange={(e) => setNewCard({ ...newCard, label: e.target.value })} /></label>
-            <label>Provider<input required placeholder="Chase" value={newCard.provider} onChange={(e) => setNewCard({ ...newCard, provider: e.target.value })} /></label>
-            <label>Type<input placeholder="Visa, Mastercard, Amex" value={newCard.type} onChange={(e) => setNewCard({ ...newCard, type: e.target.value })} /></label>
-            <label>Last 4<input required inputMode="numeric" maxLength={4} placeholder="1234" value={newCard.last4} onChange={(e) => setNewCard({ ...newCard, last4: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
-            <button className={styles.primary}>Add card</button>
-          </form>
-        </div>
 
-        <section className={styles.panel}>
-          <div className={styles.panelHead}>
-            <h2>Your cards</h2>
-            <span>{cards.length} saved</span>
-          </div>
-          <div className={styles.cards}>
+            <form id="add-card" className={styles.newCard} onSubmit={addCard} hidden={!adding} autoComplete="off">
+              <p>Use sample details and enter only the last four digits.</p>
+              <div className={styles.fields}>
+                <label>
+                  Card name
+                  <input required placeholder="Everyday card" value={newCard.label}
+                    onChange={(e) => setNewCard({ ...newCard, label: e.target.value })} />
+                </label>
+                <label>
+                  Provider
+                  <input required placeholder="Chase" value={newCard.provider}
+                    onChange={(e) => setNewCard({ ...newCard, provider: e.target.value })} />
+                </label>
+                <label>
+                  Type (optional)
+                  <input placeholder="Visa" value={newCard.type}
+                    onChange={(e) => setNewCard({ ...newCard, type: e.target.value })} />
+                </label>
+                <label>
+                  Last four digits
+                  <input required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} placeholder="1234"
+                    value={newCard.last4} onChange={(e) => setNewCard({ ...newCard, last4: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
+                </label>
+              </div>
+              <button className={styles.primary} disabled={pending}>Save card</button>
+            </form>
+
+            {!cards.length && !adding && <p className={styles.empty}>Add a test card to try locking and unlocking it.</p>}
             {cards.map((card) => (
               <article key={card.id} className={styles.cardRow}>
-                <div className={styles.cardBadge} />
-                <div>
-                  <strong>{card.label}</strong>
-                  <p>**** {card.last4} · {card.provider}{card.type ? ` · ${card.type}` : ""}</p>
-                </div>
-                <span className={card.status === "BLOCKED" ? "pill pill-red" : "pill pill-green"}>{card.status}</span>
+                <MaskedCard {...card} />
                 <div className={styles.cardActions}>
-                  <button onClick={() => updateCard(card, { status: card.status === "BLOCKED" ? "ACTIVE" : "BLOCKED" })}>
-                    {card.status === "BLOCKED" ? "Restore" : "Block"}
-                  </button>
-                  <button onClick={() => removeCard(card.id)}>Remove</button>
+                  {removing === card.id ? (
+                    <>
+                      <button disabled={pending} onClick={() => setRemoving(null)} className={styles.secondary}>Cancel</button>
+                      <button disabled={pending} onClick={() => removeCard(card.id)} className={styles.remove}>Confirm removal</button>
+                    </>
+                  ) : (
+                    <>
+                      <button disabled={pending} className={styles.secondary} onClick={() => toggleCard(card)}>
+                        {card.status === "BLOCKED" ? "Unlock" : "Lock"}
+                      </button>
+                      <button
+                        disabled={pending}
+                        className={styles.remove}
+                        aria-label={`Remove ${card.label} ending in ${card.last4}`}
+                        title="Remove card"
+                        onClick={() => setRemoving(card.id)}
+                      >
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M3 6h18M9 6V3h6v3m3.5 0-.9 13a2 2 0 0 1-2 2H8.4a2 2 0 0 1-2-2L5.5 6M10 10v7m4-7v7" />
+                        </svg>
+                      </button>
+                    </>
+                  )}
                 </div>
               </article>
             ))}
-          </div>
-        </section>
-      </section>
-    </main>
+          </section>
+        </div>
+      )}
+    </AccountShell>
   );
 }

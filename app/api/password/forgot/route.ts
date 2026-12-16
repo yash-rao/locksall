@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasDatabaseUrl, isBuildPlaceholderDatabase, prisma } from "@/lib/db";
-import { sendPasswordResetEmail } from "@/lib/mailer";
+import { isMailConfigured, sendPasswordResetEmail } from "@/lib/mailer";
 import { createResetToken, getResetTokenExpiry, hashResetToken } from "@/lib/tokens";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -23,6 +23,13 @@ export async function POST(request: Request) {
     if (!hasDatabaseUrl() || isBuildPlaceholderDatabase()) {
       return NextResponse.json(
         { ok: false, message: "Database is not configured. Add DATABASE_URL in Vercel and redeploy." },
+        { status: 503 }
+      );
+    }
+
+    if (!isMailConfigured() && process.env.NODE_ENV !== "development") {
+      return NextResponse.json(
+        { ok: false, message: "Password reset email is unavailable. Please try again later." },
         { status: 503 }
       );
     }
@@ -56,7 +63,7 @@ export async function POST(request: Request) {
       message: emailResult.sent
         ? "If an account exists for that email, a reset link has been sent."
         : "Reset link generated. Configure SMTP env vars in Vercel to send email automatically.",
-      resetUrl: emailResult.sent ? undefined : resetUrl,
+      resetUrl: !emailResult.sent && process.env.NODE_ENV === "development" ? resetUrl : undefined,
     });
   } catch (error) {
     console.error("FORGOT PASSWORD route error:", error);
