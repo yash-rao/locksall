@@ -1,173 +1,151 @@
 "use client";
+
+import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-
 import { useEffect, useState } from "react";
+import { History, LockKeyhole, LockKeyholeOpen } from "lucide-react";
+import type { AuditEvent, Card } from "@/lib/prototype/store";
+import AccountShell, { MaskedCard } from "../account/AccountShell";
+import ui from "../account/account.module.css";
+import s from "./dashboard.module.css";
 
-type Card = {
-  id: string;
-  label: string;
-  last4: string;
-  provider: "AMEX_MOCK" | "BOFA_MOCK" | "CAPONE_MOCK";
-  status: "ACTIVE" | "BLOCKED";
-};
+type Snapshot = { cards: Card[]; audit: AuditEvent[] };
+type Action = "block" | "unblock";
 
-type AuditEvent = {
-  id: string;
-  ts: string;
-  type: string;
-  message: string;
-};
+const login = "/login?callbackUrl=/prototype";
 
-
-export default function PrototypePage() {
-  const router = useRouter();
-    const [cards, setCards] = useState<Card[]>([]);
-  const [audit, setAudit] = useState<AuditEvent[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  async function refresh() {
-  const res = await fetch("/api/prototype/state");
-
-  // 🔐 If session missing, redirect to login
-  if (res.status === 401) {
-    router.push("/login?callbackUrl=/prototype");
-    return;
+function describeEvent(event: AuditEvent, cards: Card[]) {
+  if (event.type === "BLOCK_ALL_REQUESTED") return "Requested a lock on all cards.";
+  if (event.type === "UNBLOCK_ALL_REQUESTED") return "Requested an unlock on all cards.";
+  if (event.type === "REQUEST_COMPLETED") return "Finished checking bank responses.";
+  const card = cards.find(c => event.message.includes(c.id));
+  if (card) {
+    const name = `${card.label} •••• ${card.last4}`;
+    if (event.type === "CARD_BLOCKED") return `Locked ${name}`;
+    if (event.type === "CARD_UNBLOCKED") return `Unlocked ${name}`;
+    if (event.type === "REQUEST_FAILED") return `No response for ${name}`;
   }
-
-  // Any other non-OK
-  if (!res.ok) {
-    console.error("State fetch failed:", res.status);
-    return;
-  }
-
-  const data = await res.json();
-
-  // ✅ Defensive fallback
-  const cards = data?.state?.cards ?? [];
-  const audit = data?.state?.audit ?? [];
-
-  setCards(cards);
-  setAudit(audit);
+  return event.message;
 }
 
+export default function Dashboard() {
+  const router = useRouter();
+  const { data: session, status } = useSession();
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [action, setAction] = useState<Action | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    refresh();
-    const id = setInterval(refresh, 1500);
-    return () => clearInterval(id);
-  }, []);
+    if (status === "unauthenticated") router.replace(login);
+    if (status !== "authenticated" || action) return;
 
-  async function act(path: string) {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+
+    async function refresh() {
+      try {
+        const response = await fetch("/api/prototype/state", { signal: controller.signal });
+        if (response.status === 401) {
+          router.replace(login);
+          return;
+        }
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        setSnapshot(data.state);
+        setLoadError(false);
+      } catch {
+        if (controller.signal.aborted) return;
+        setLoadError(true);
+      }
+      if (!controller.signal.aborted) timer = setTimeout(refresh, 10000);
+    }
+
+    refresh();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [action, status, router]);
+
+  async function act(next: Action) {
+    setAction(next);
+    setNotice("");
     try {
-      setLoading(true);
-      await fetch(path, { method: "POST" });
-      await refresh();
+      const response = await fetch(`/api/prototype/${next}-all`, { method: "POST" });
+      if (response.status === 401) {
+        router.replace(login);
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (!result.ok) setNotice("Some simulated banks didn’t respond. Review each status and try again.");
+    } catch {
+      setNotice("Couldn’t confirm the request. Check your card statuses before trying again.");
     } finally {
-      setLoading(false);
+      // Restarting the refresh effect pulls the latest issuer responses immediately.
+      setAction(null);
     }
   }
 
+  const cards = snapshot?.cards ?? [];
+  const audit = snapshot?.audit ?? [];
+  const locked = cards.filter(card => card.status === "BLOCKED").length;
+  const busy = !!action || loadError;
+
   return (
-    <main className="la-page">
-      {/* Use your same background + content styles */}
-      <div className="la-content" style={{ paddingTop: 24 }}>
-        <header className="la-nav">
-          <div className="la-logo">
-            Locks<span>All</span>
-          </div>
-          <nav className="la-nav-links">
-            <button onClick={() => (window.location.href = "/")}>Home</button>
-          </nav>
-        </header>
-
-        <section className="la-section" style={{ paddingTop: 20 }}>
-          <h2>Prototype: Lock/Unlock All Cards</h2>
-          <p className="la-section-subtitle">
-            Demo flow: one click blocks/unblocks all linked cards + audit log.
-          </p>
-
-          <div style={{ display: "flex", gap: 12, marginBottom: 18 }}>
-            <button
-              className="la-footer-button"
-              disabled={loading}
-              onClick={() => act("/api/prototype/block-all")}
-            >
-              {loading ? "Working..." : "BLOCK ALL"}
-            </button>
-            <button
-              className="la-footer-button"
-              disabled={loading}
-              onClick={() => act("/api/prototype/unblock-all")}
-            >
-              {loading ? "Working..." : "UNBLOCK ALL"}
-            </button>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-            <div className="la-feature-card">
-              <h3>Linked Cards (Mock)</h3>
-              <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
-                {cards.map((c) => (
-                  <div
-                    key={c.id}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      padding: 12,
-                      borderRadius: 14,
-                      border: "1px solid rgba(255,255,255,0.12)",
-                      background: "rgba(255,255,255,0.04)",
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 700 }}>{c.label}</div>
-                      <div style={{ opacity: 0.75, fontSize: 13 }}>
-                        **** {c.last4} · {c.provider}
-                      </div>
-                    </div>
-                    <span
-                      className={
-                        c.status === "BLOCKED"
-                          ? "pill pill-red"
-                          : "pill pill-green"
-                      }
-                    >
-                      {c.status}
-                    </span>
-                  </div>
+    <AccountShell
+      title="Card dashboard"
+      subtitle="This is a simulation. Actions here won’t affect real cards or bank accounts."
+      dashboardView
+      isAdmin={session?.user?.role === "ADMIN"}
+      loading={!session || (!snapshot && !loadError)}
+    >
+      {loadError && <p role="alert" className={ui.error}>Card status unavailable. Retrying automatically…</p>}
+      {notice && <p role="alert" className={ui.error}>{notice}</p>}
+      {snapshot && (
+        <>
+          <section className={s.controls}>
+            <div aria-live="polite">
+              <h2>{locked} of {cards.length} cards locked</h2>
+              <p>{cards.length - locked} active · {audit.length} recent events</p>
+            </div>
+            <div className={s.buttons}>
+              <button disabled={busy || locked === cards.length} onClick={() => act("block")}>
+                <LockKeyhole size={17} />{action === "block" ? "Locking…" : "Lock all cards"}
+              </button>
+              <button disabled={busy || locked === 0} onClick={() => act("unblock")}>
+                <LockKeyholeOpen size={17} />{action === "unblock" ? "Unlocking…" : "Unlock all cards"}
+              </button>
+            </div>
+          </section>
+          <div className={s.columns}>
+            <section className={ui.panel}>
+              <div className={ui.panelHead}>
+                <h2>My cards <span>{cards.length}</span></h2>
+                <Link href="/account" className={ui.secondary}>Manage cards</Link>
+              </div>
+              {cards.map(card => (
+                <article key={card.id} className={ui.cardRow}><MaskedCard {...card} /></article>
+              ))}
+              {!cards.length && <p className={ui.empty}>Add a test card from your account.</p>}
+            </section>
+            <section className={ui.panel}>
+              <div className={ui.panelHead}><h2><History size={22} /> Activity history</h2></div>
+              {!audit.length && <p className={ui.empty}>Lock your cards to see the first event here.</p>}
+              <div className={s.timeline}>
+                {audit.map(event => (
+                  <article key={event.id}>
+                    <time dateTime={event.ts}>{new Date(event.ts).toLocaleString()}</time>
+                    <p>{describeEvent(event, cards)}</p>
+                  </article>
                 ))}
               </div>
-            </div>
-
-            <div className="la-feature-card">
-              <h3>Audit Timeline</h3>
-              <div style={{ display: "grid", gap: 10, marginTop: 10, maxHeight: 420, overflow: "auto" }}>
-                {audit.length === 0 ? (
-                  <div style={{ opacity: 0.75 }}>No events yet.</div>
-                ) : (
-                  audit.map((e) => (
-                    <div
-                      key={e.id}
-                      style={{
-                        padding: 12,
-                        borderRadius: 14,
-                        border: "1px solid rgba(255,255,255,0.12)",
-                        background: "rgba(255,255,255,0.04)",
-                      }}
-                    >
-                      <div style={{ fontSize: 12, opacity: 0.7 }}>
-                        {new Date(e.ts).toLocaleString()} · {e.type}
-                      </div>
-                      <div style={{ marginTop: 6 }}>{e.message}</div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+            </section>
           </div>
-        </section>
-      </div>
-    </main>
+        </>
+      )}
+    </AccountShell>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import AccountShell, { MaskedCard } from "../account/AccountShell";
 import styles from "../account/account.module.css";
 
 type AdminUser = {
@@ -29,125 +29,114 @@ export default function AdminPage() {
   const [auditEvents, setAuditEvents] = useState<Audit[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState("Users");
 
   useEffect(() => {
+    const controller = new AbortController();
     async function loadAdmin() {
-      const res = await fetch("/api/admin/overview");
+      try {
+        const res = await fetch("/api/admin/overview", { signal: controller.signal });
+        if (res.status === 401) {
+          router.replace("/login?callbackUrl=/admin");
+          return;
+        }
 
-      if (res.status === 401) {
-        router.push("/login?callbackUrl=/admin");
-        return;
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+        if (!res.ok) {
+          setError(data?.message || "Admin access required.");
+          return;
+        }
+
+        setUsers(data.users || []);
+        setLeads(data.leads || []);
+        setAuditEvents(data.auditEvents || []);
+      } catch {
+        if (!controller.signal.aborted) setError("Unable to load admin data. Please refresh the page.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
-
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        setError(data?.message || "Admin access required.");
-        setLoading(false);
-        return;
-      }
-
-      setUsers(data.users || []);
-      setLeads(data.leads || []);
-      setAuditEvents(data.auditEvents || []);
-      setLoading(false);
     }
 
-    if (status === "unauthenticated") router.push("/login?callbackUrl=/admin");
+    if (status === "unauthenticated") router.replace("/login?callbackUrl=/admin");
     if (status === "authenticated") loadAdmin();
+    return () => controller.abort();
   }, [status, router]);
 
-  if (status === "loading" || loading) {
-    return <main className="la-page"><div className={styles.loading}>Loading admin console...</div></main>;
-  }
+  const cards = users.flatMap((user) => user.cards.map((card) => ({ ...card, email: user.email })));
+  const counts: Record<string, number> = {
+    Users: users.length,
+    "Early access": leads.length,
+    Cards: cards.length,
+    "Audit log": auditEvents.length,
+  };
 
   return (
-    <main className="la-page">
-      <div className="la-bg" aria-hidden="true"><div className="la-bg-grid" /></div>
-      <section className={styles.shell}>
-        <header className={styles.header}>
-          <Link className="la-logo" href="/">Locks<span>All</span></Link>
-          <nav>
-            <Link href="/account">Account</Link>
-            <Link href="/">Home</Link>
-          </nav>
-        </header>
+    <AccountShell
+      title="Admin overview"
+      subtitle="Review up to 100 recent accounts, early access requests and events per category."
+      adminView
+      loading={status !== "authenticated" || loading}
+    >
+      {error ? (
+        <p role="alert" className={styles.error}>{error}</p>
+      ) : (
+        <section className={styles.panel} aria-label="Admin records">
+          <div className={styles.filters} role="group" aria-label="View records">
+            {Object.entries(counts).map(([name, count]) => (
+              <button key={name} aria-pressed={view === name} onClick={() => setView(name)}>
+                {name} <span>{count}</span>
+              </button>
+            ))}
+          </div>
+          {counts[view] === 0 && <p className={styles.empty}>No records yet.</p>}
 
-        <div className={styles.hero}>
-          <p className="la-kicker">Admin console</p>
-          <h1>Website-wide visibility for LocksAll.</h1>
-          <p>View users, masked card records, early-access leads, and recent audit activity from inside the website.</p>
-        </div>
-
-        {error ? (
-          <div className={styles.error}>{error}</div>
-        ) : (
-          <>
-            <div className={styles.grid}>
-              <section className={styles.panel}>
-                <div className={styles.panelHead}><h2>Users</h2><span>{users.length} shown</span></div>
-                <div className={styles.cards}>
-                  {users.map((user) => (
-                    <article key={user.id} className={styles.cardRow}>
-                      <div className={styles.cardBadge} />
-                      <div>
-                        <strong>{user.name || "Unnamed user"}</strong>
-                        <p>{user.email} · {user.role} · {user._count.cards} cards · {user._count.auditEvents} events</p>
-                        {(user.phone || user.address) && <p>{user.phone || "No phone"} · {user.address || "No address"}</p>}
-                      </div>
-                    </article>
-                  ))}
+          {view === "Users" && users.map((user) => (
+            <article className={styles.record} key={user.id}>
+              <div className={styles.identity}>
+                <span className={styles.avatar} aria-hidden="true">{(user.name || user.email)[0]}</span>
+                <div className={styles.details}>
+                  <strong>{user.name || "Unnamed user"}</strong>
+                  <p>{user.email}</p>
                 </div>
-              </section>
-
-              <section className={styles.panel}>
-                <div className={styles.panelHead}><h2>Early access leads</h2><span>{leads.length} shown</span></div>
-                <div className={styles.cards}>
-                  {leads.map((lead) => (
-                    <article key={lead.id} className={styles.cardRow}>
-                      <div>
-                        <strong>{lead.email}</strong>
-                        <p>{new Date(lead.createdAt).toLocaleString()}</p>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            </div>
-
-            <section className={styles.panel}>
-              <div className={styles.panelHead}><h2>Masked cards by user</h2><span>No full card numbers stored</span></div>
-              <div className={styles.cards}>
-                {users.flatMap((user) => user.cards.map((card) => (
-                  <article key={card.id} className={styles.cardRow}>
-                    <div className={styles.cardBadge} />
-                    <div>
-                      <strong>{card.label}</strong>
-                      <p>{user.email} · **** {card.last4} · {card.provider}{card.type ? ` · ${card.type}` : ""}</p>
-                    </div>
-                    <span className={card.status === "BLOCKED" ? "pill pill-red" : "pill pill-green"}>{card.status}</span>
-                  </article>
-                )))}
               </div>
-            </section>
-
-            <section className={styles.panel}>
-              <div className={styles.panelHead}><h2>Recent audit events</h2><span>{auditEvents.length} shown</span></div>
-              <div className={styles.cards}>
-                {auditEvents.map((event) => (
-                  <article key={event.id} className={styles.cardRow}>
-                    <div>
-                      <strong>{event.type}</strong>
-                      <p>{event.user.email} · {new Date(event.createdAt).toLocaleString()}</p>
-                      <p>{event.message}</p>
-                    </div>
-                  </article>
-                ))}
+              <div className={styles.details}>
+                <strong>{user.role === "ADMIN" ? "Admin" : "User"}</strong>
+                <p>{user._count.cards} {user._count.cards === 1 ? "card" : "cards"} · {user._count.auditEvents} {user._count.auditEvents === 1 ? "event" : "events"}</p>
               </div>
-            </section>
-          </>
-        )}
-      </section>
-    </main>
+              <div className={styles.details}>
+                <p>{user.phone || "No phone"}</p>
+                <p>{user.address || "No address"}</p>
+              </div>
+            </article>
+          ))}
+
+          {view === "Early access" && leads.map((lead) => (
+            <article className={styles.record} key={lead.id}>
+              <strong>{lead.email}</strong>
+              <time dateTime={lead.createdAt}>{new Date(lead.createdAt).toLocaleString()}</time>
+            </article>
+          ))}
+
+          {view === "Cards" && cards.map((card) => (
+            <article className={styles.cardRow} key={card.id}>
+              <MaskedCard {...card} />
+              <p>{card.email}</p>
+            </article>
+          ))}
+
+          {view === "Audit log" && auditEvents.map((event) => (
+            <article className={styles.record} key={event.id}>
+              <div className={styles.details}>
+                <strong>{event.type}</strong>
+                <p>{event.user.email}</p>
+              </div>
+              <p>{event.message}</p>
+              <time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString()}</time>
+            </article>
+          ))}
+        </section>
+      )}
+    </AccountShell>
   );
 }

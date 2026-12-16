@@ -1,242 +1,253 @@
-.authPage {
+.page {
   min-height: 100vh;
-  background: #050505;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 48% 1fr;
 }
 
-.authShell {
+.story {
   position: relative;
-  z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 470px);
-  gap: clamp(1.25rem, 4vw, 4rem);
-  align-items: center;
-  min-height: 100vh;
-  padding: clamp(1rem, 4vw, 3.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 100px 32px 64px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 62% 42%, #b9d4ff 0%, transparent 52%),
+    linear-gradient(155deg, #f9fcff, #deeaff 60%, #f0f6ff);
 }
 
-.authStory {
-  max-width: 760px;
+.brandSlot {
+  position: absolute;
+  top: clamp(26px, 3.2vw, 56px);
+  left: clamp(26px, 4vw, 70px);
 }
 
-.authStory h1 {
-  margin: 1.3rem 0 0;
-  color: #fff7ea;
-  font-size: clamp(3.1rem, 7.6vw, 7rem);
-  font-weight: 950;
-  line-height: 0.92;
-  text-wrap: balance;
-}
-
-.authCopy {
-  max-width: 590px;
-  color: #c8c0b2;
-  font-size: 1.05rem;
-  line-height: 1.65;
-}
-
-.authProof {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 1.4rem;
-}
-
-.authProof span {
-  border: 1px solid rgba(248, 241, 230, 0.12);
-  border-radius: 8px;
-  background: rgba(248, 241, 230, 0.07);
-  color: #c8c0b2;
-  padding: 0.48rem 0.68rem;
-  font-size: 0.86rem;
-  font-weight: 800;
-}
-
-.authCard {
-  display: grid;
-  gap: 1rem;
-  border: 1px solid rgba(248, 241, 230, 0.13);
-  border-radius: 8px;
-  background: linear-gradient(180deg, rgba(248, 241, 230, 0.1), rgba(248, 241, 230, 0.045));
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.38);
-  padding: clamp(1rem, 3vw, 1.35rem);
-  backdrop-filter: blur(20px);
-}
-
-.authCard h2 {
-  margin: 0;
-  color: #fff7ea;
-  font-size: 1.55rem;
-}
-
-.authCard a {
-  color: #f3c46f;
-  font-weight: 800;
-}
-
-.authSwitch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.35rem;
-  border: 1px solid rgba(248, 241, 230, 0.12);
-  border-radius: 8px;
-  background: rgba(5, 5, 5, 0.42);
-  padding: 0.35rem;
-}
-
-.authSwitch button {
-  min-height: 40px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #c8c0b2;
-  font-weight: 850;
-}
-
-.authSwitch button.active {
-  background: #bd9252;
-  color: #090806;
-  box-shadow: 0 12px 24px rgba(189, 146, 82, 0.18);
-}
-
-.authField {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.authField span {
-  color: #f8f1e6;
-  font-size: 0.84rem;
-  font-weight: 850;
-}
-
-.authField input,
-.passwordControl input {
+.intro {
+  text-align: center;
   width: 100%;
-  min-height: 46px;
-  border: 1px solid rgba(248, 241, 230, 0.16);
-  border-radius: 8px;
-  background: rgba(5, 5, 5, 0.44);
-  color: #fff7ea;
-  outline: none;
-  padding: 0.72rem 0.85rem;
 }
 
-.authField input::placeholder,
-.passwordControl input::placeholder {
-  color: #81786b;
+.intro p:first-of-type {
+  margin: 1rem auto 0.75rem;
+  font-size: clamp(1.75rem, 2.85vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.06em;
 }
 
-.authField input:focus,
-.passwordControl input:focus {
-  border-color: #bd9252;
-  box-shadow: 0 0 0 3px rgba(189, 146, 82, 0.16);
+.intro p span {
+  color: var(--blue);
 }
 
-.passwordControl {
+.intro p:last-of-type {
+  margin: auto;
+  max-width: 38ch;
+  line-height: 1.55;
+  text-wrap: balance;
+  color: var(--muted);
+}
+
+.art {
+  width: min(100%, 53vh, 500px);
+  height: auto;
+  filter: drop-shadow(0 20px 18px #10377629);
+}
+
+.panel {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.45rem;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 48px clamp(24px, 4.5vw, 64px);
 }
 
-.passwordControl button {
-  min-width: 68px;
-  min-height: 46px;
-  border: 1px solid rgba(248, 241, 230, 0.14);
-  border-radius: 8px;
-  background: rgba(248, 241, 230, 0.07);
-  color: #f8f1e6;
-  font-weight: 850;
-}
-
-.passwordMeter {
+.form {
   display: grid;
-  gap: 0.45rem;
+  gap: 22px;
+  width: min(100%, 408px);
 }
 
-.passwordMeter div {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.35rem;
-}
-
-.passwordMeter span {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(248, 241, 230, 0.12);
-}
-
-.passwordMeter span.active {
-  background: #bd9252;
-}
-
-.passwordMeter p {
+.heading h1 {
   margin: 0;
-  color: #a89f91;
+  font-size: clamp(1.9rem, 3.1vw, 2.55rem);
+  letter-spacing: -0.055em;
+  line-height: 1.14;
+  font-weight: 700;
+}
+
+.heading p {
+  margin: 10px 0 8px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.form a {
+  color: #1b52e5;
+  font-weight: 600;
+}
+
+.form a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.labelRow a, .optional {
   font-size: 0.84rem;
-  line-height: 1.45;
 }
 
-.authSubmit {
-  min-height: 48px;
-  border: 1px solid #bd9252;
-  border-radius: 8px;
-  background: #bd9252;
-  color: #090806;
-  font-weight: 900;
-  box-shadow: 0 16px 30px rgba(189, 146, 82, 0.2);
+.optional, .switch, .meter {
+  color: var(--muted);
+  font-weight: 400;
 }
 
-.authSubmit:hover:not(:disabled) {
-  background: #d6b475;
+.field input {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  border: 1px solid #cbd6e6;
+  border-radius: 12px;
+  color: inherit;
+  padding: 0 15px;
+  font-size: 1rem;
+  font-weight: 400;
+  background: white;
 }
 
-.authSubmit:disabled {
+.field input::placeholder {
+  color: #738099;
+}
+
+.field input:focus {
+  outline: 2px solid transparent;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px #235df51a;
+}
+
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-right: 48px;
+}
+
+.password button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  color: var(--muted);
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+}
+
+.password button:hover {
+  color: var(--blue);
+  background: #edf4ff;
+}
+
+.meter {
+  font-size: 0.84rem;
+}
+
+.meter div {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+.meter span {
+  height: 4px;
+  border-radius: 4px;
+  background: #e4ebf7;
+  flex: 1;
+}
+
+.meter .filled {
+  background: var(--blue);
+}
+
+.submit {
+  margin-top: 4px;
+  min-height: 52px;
+  border: none;
+  border-radius: 12px;
+  background: var(--blue);
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 6px 14px #235df52b;
+}
+
+.submit:not(:disabled):hover {
+  background: #134ad9;
+}
+
+.submit:disabled {
   cursor: wait;
-  opacity: 0.72;
+  opacity: 0.75;
 }
 
-.authMessage,
-.authError {
-  margin: 0;
-  border-radius: 8px;
-  padding: 0.75rem 0.85rem;
-  font-weight: 750;
-  line-height: 1.4;
+.message, .error {
+  padding: 12px 16px;
+  line-height: 1.5;
+  color: #06543e;
+  background: #e3f9f1;
+  border-radius: 12px;
+  font-size: 0.91rem;
 }
 
-.authMessage {
-  border: 1px solid rgba(117, 214, 161, 0.24);
-  background: rgba(117, 214, 161, 0.13);
-  color: #75d6a1;
+.error {
+  background: #fff0ee;
+  color: #982320;
 }
 
-.authError {
-  border: 1px solid rgba(255, 140, 121, 0.24);
-  background: rgba(255, 140, 121, 0.13);
-  color: #ff8c79;
+.switch {
+  text-align: center;
+  font-size: 0.92rem;
 }
 
-@media (max-width: 860px) {
-  .authShell {
-    grid-template-columns: 1fr;
+@media (max-width: 800px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .story {
+    background: linear-gradient(165deg, #e6f0ff, #fff 85%);
+    padding: 26px 24px;
+    place-items: start;
+  }
+
+  .brandSlot {
+    position: static;
+  }
+
+  .intro {
+    display: none;
+  }
+
+  .panel {
     align-items: start;
-  }
-
-  .authStory h1 {
-    font-size: clamp(2.8rem, 14vw, 5rem);
-  }
-}
-
-@media (max-width: 520px) {
-  .authShell {
-    padding: 1rem;
-  }
-
-  .passwordControl {
-    grid-template-columns: 1fr;
-  }
-
-  .passwordControl button {
-    width: 100%;
+    padding: clamp(24px, 7vh, 80px) 24px 40px;
   }
 }
