@@ -1,5 +1,6 @@
 "use client";
 
+import Security from "./Security";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -268,6 +269,7 @@ export default function AccountPage() {
               </article>
             ))}
           </section>
+          <Security />
         </div>
       )}
     </AccountShell>

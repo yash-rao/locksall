@@ -11,12 +11,17 @@ Work through one numbered requirement at a time. Each line describes how to veri
 - Freeze and thaw a card only after its simulated bank confirms the change. Keep timeouts distinct and respect reduced motion and haptic preferences.
 - Confirm a mixed result only animates successful changes. Reloading should show static frost.
 
-## 3. Dark mode (current)
+## 3. Dark mode (merged)
 - Support light, dark and system themes. Remember the choice and check text contrast on all screens.
 - Verify system changes, reloads, tab sync and reduced motion.
 
+## 4. Account security (current)
+- Enroll and remove passkeys. Require device verification and confirm sign-in returns to the intended page.
+- Enable authenticator codes for password sign-in. Save the recovery codes and verify each works once.
+- End another session and check that its next protected request is denied. Test email reset with a local mail server.
+- See README.md for the required database and origin configuration.
+
 ## Next increments
-4. **Account security.** Add passkey enrollment and sign-in with a tested recovery path. Follow with a separate change for second factors and session revocation.
 5. **Practice feedback.** Summarize missed responses, time to confirmation and checklist completion. Explain each recommendation without implying real financial protection.
 6. **Emergency planning.** Save named wallet groups and a travel backup card. Preview exactly which cards an emergency action would affect.
 7. **Trusted contacts.** Require invitation acceptance and revocable permissions. Test alerts with a sandbox before enabling any real delivery.

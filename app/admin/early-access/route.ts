@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
-import { getServerSession } from "next-auth";
+import { requireAdmin } from "@/lib/session";
 
 const filePath = path.join(process.cwd(), "data", "early-access.json");
 
 export async function GET() {
-  const session = await getServerSession();
+  const session = await requireAdmin();
 
-  // 🔐 Only authenticated users can view emails
   if (!session) {
     return NextResponse.json(
       { ok: false, message: "Unauthorized" },

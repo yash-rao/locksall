@@ -48,7 +48,7 @@ export default function ResetPasswordClient() {
         <h1>Reset password</h1>
         <p>
           {token
-            ? "Choose a new password for your LocksAll account."
+            ? "Resetting your password signs out every device and removes passkeys. Keep your authenticator or a recovery code if two-step sign-in is on."
             : "This reset link is incomplete. Request a new link to continue."}
         </p>
       </div>
