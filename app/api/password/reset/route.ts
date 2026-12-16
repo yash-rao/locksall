@@ -1,3 +1,4 @@
+import { securityReady } from "@/lib/security";
 import { NextResponse } from "next/server";
 import { hasDatabaseUrl, isBuildPlaceholderDatabase, prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
@@ -37,13 +38,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const secured = await securityReady();
     await prisma.$transaction([
       prisma.user.update({
         where: { id: resetRecord.userId },
         data: { passwordHash: hashPassword(password) },
       }),
       prisma.passwordResetToken.update({
-        where: { id: resetRecord.id },
+        where: { id: resetRecord.id, usedAt: null, expiresAt: { gt: new Date() } },
         data: { usedAt: new Date() },
       }),
       prisma.passwordResetToken.updateMany({
@@ -54,6 +56,10 @@ export async function POST(request: Request) {
         },
         data: { usedAt: new Date() },
       }),
+      ...(secured ? [
+        prisma.loginSession.deleteMany({ where: { userId: resetRecord.userId } }),
+        prisma.passkey.deleteMany({ where: { userId: resetRecord.userId } }),
+      ] : []),
     ]);
 
     return NextResponse.json({ ok: true, message: "Password updated. You can sign in now." });

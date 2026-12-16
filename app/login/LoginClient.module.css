@@ -262,3 +262,16 @@
   .brandSlot { width: 100%; }
 }
 :global([data-theme="dark"]) .story { background: var(--sky); }
+
+.passkey {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--blue);
+  font-weight: 600;
+}
+.passkey:hover { background: var(--tint); }

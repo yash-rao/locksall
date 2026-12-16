@@ -28,6 +28,9 @@ model User {
   cards               Card[]
   auditEvents         AuditEvent[]
   passwordResetTokens PasswordResetToken[]
+  passkeys            Passkey[]
+  sessions            LoginSession[]
+  authenticator       Authenticator?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 }
@@ -77,5 +80,51 @@ model PasswordResetToken {
   createdAt DateTime  @default(now())
 
   @@index([userId])
+  @@index([expiresAt])
+}
+
+model LoginSession {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device    String
+  method    String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  pending   String?
+  pendingAt DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Passkey {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publicKey String
+  counter   BigInt
+  rpId      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Authenticator {
+  userId   String @id
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secret   String
+  lastStep BigInt
+  recovery String[]
+  failures Int    @default(0)
+  retryAt  DateTime?
+}
+
+model WebChallenge {
+  id        String   @id
+  challenge String
+  sessionId String?
+  expiresAt DateTime
+
   @@index([expiresAt])
 }

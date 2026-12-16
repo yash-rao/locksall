@@ -1,0 +1,26 @@
+.security { grid-column: 1 / -1; }
+.security h2, .security h3, .buttons, .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.security h3 { font-size: 17px; margin: 0; }
+.security svg, .security strong { color: var(--blue); }
+.security p { line-height: 1.55; }
+.security p:not([role]) { font-size: 14px; color: var(--muted); margin-top: 5px; }
+.row, .buttons { flex-wrap: wrap; margin-top: 16px; }
+.row { justify-content: space-between; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.row:last-child { padding-bottom: 0; border: none; }
+.row + h3 { margin-top: 24px; }
+.security form { max-width: 540px; }
+.security pre, .security code {
+  display: block;
+  margin-block: 16px;
+  background: var(--tint);
+  border-radius: 12px;
+  padding: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

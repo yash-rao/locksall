@@ -1,5 +1,7 @@
 "use client";
 
+import { Fingerprint } from "lucide-react";
+import { securityRequest } from "@/components/securityClient";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -30,6 +32,26 @@ export default function LoginClient() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [factor, setFactor] = useState(false);
+  const [code, setCode] = useState("");
+
+  async function useKey() {
+    setLoading(true);
+    setError("");
+    try {
+      const { startAuthentication } = await import("@simplewebauthn/browser");
+      const { options } = await securityRequest("signin");
+      const assertion = await startAuthentication({ optionsJSON: options });
+      const result = await signIn("credentials", { assertion: JSON.stringify(assertion), redirect: false, callbackUrl });
+      if (!result?.ok || result.error) throw new Error();
+      router.push(callbackUrl);
+      router.refresh();
+    } catch {
+      setError("Passkey sign-in didn’t finish. Try again or use your password.");
+      setLoading(false);
+    }
+  }
+
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
@@ -53,11 +75,19 @@ export default function LoginClient() {
       const result = await signIn("credentials", {
         email,
         password,
+        code,
         redirect: false,
         callbackUrl,
       });
 
-      if (!result?.ok) {
+      if (result?.error === "FactorRequired") {
+        setFactor(true);
+        setCode("");
+        setLoading(false);
+        if (code) setError("Use a fresh code. After five failed attempts, wait five minutes.");
+        return;
+      }
+      if (!result?.ok || result.error) {
         throw new Error(createAccount ? "Account created. Please sign in." : "Email or password is incorrect.");
       }
 
@@ -113,12 +143,24 @@ export default function LoginClient() {
         newPassword={createAccount}
       />
 
+      {factor && !createAccount && (
+        <label className={styles.field}>
+          Authenticator or recovery code
+          <input autoComplete="one-time-code" required value={code} onChange={e => setCode(e.target.value.trim())} />
+        </label>
+      )}
+
       <button className={styles.submit} disabled={loading} type="submit">
         {loading
           ? createAccount ? "Creating account…" : "Signing in…"
           : createAccount ? "Create account" : "Sign in"}
       </button>
 
+      {!createAccount && (
+        <button type="button" disabled={loading} className={styles.passkey} onClick={useKey}>
+          <Fingerprint size={20} /> Sign in with a passkey
+        </button>
+      )}
       {message && <p role="status" className={styles.message}>{message}</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
 
@@ -127,7 +169,7 @@ export default function LoginClient() {
         <Link
           href={{ pathname: "/login", query: switchQuery }}
           replace
-          onClick={() => { setError(""); setMessage(""); }}
+          onClick={() => { setError(""); setMessage(""); setCode(""); setFactor(false); }}
         >
           {createAccount ? "Sign in" : "Create an account"}
         </Link>
