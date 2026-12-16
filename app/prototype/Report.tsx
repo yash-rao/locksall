@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Circle, Download, Pause, Play, ShieldCheck, X } from "lucide-react";
 import { scenarios, type Incident, type IncidentCard } from "@/lib/prototype/incident-types";
+import Frost from "./Frost";
+import frost from "./frost.module.css";
 import s from "./report.module.css";
 
 const outcomes = {
@@ -123,7 +125,8 @@ export default function Report({ incident, onClose }: { incident: Incident; onCl
         <Replay key={incident.id} drill={incident} />
         <h3>Card outcomes</h3>
         {incident.cards.map(card => (
-          <div key={card.id} className={s.card}>
+          <div key={card.id} className={`${s.card} ${frost.surface}`}>
+            <Frost id={card.id} locked={card.status === "locked" || card.status === "preserved"} />
             <strong>{masked(card)}</strong>
             <span>{timing(card)}</span>
             <b className={card.status.endsWith("_failed") ? s.failed : undefined}>

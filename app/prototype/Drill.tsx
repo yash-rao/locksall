@@ -10,6 +10,8 @@ import type { Card } from "@/lib/prototype/store";
 import { MaskedCard } from "../account/AccountShell";
 import ui from "../account/account.module.css";
 import type { useWallet } from "./useWallet";
+import Frost from "./Frost";
+import frost from "./frost.module.css";
 import s from "./dashboard.module.css";
 import LockDial from "./LockDial";
 
@@ -182,7 +184,8 @@ export function ActiveDrill({ incident, busy, run, pending, showReport }: Contro
             const failed = needsRetry(card);
             const waiting = (activeAction === "retry" && failed) || (activeAction === "recover" && card.status === "locked");
             return (
-              <article key={card.id} className={s.response} data-failed={failed} data-waiting={waiting}>
+              <article key={card.id} className={`${s.response} ${frost.surface}`} data-failed={failed} data-waiting={waiting}>
+                <Frost id={card.id} locked={card.status === "locked" || card.status === "preserved"} />
                 {failed ? <TriangleAlert size={20} /> : <CircleCheck size={20} />}
                 <div>
                   <strong>{card.label} •••• {card.last4}</strong>

@@ -2,13 +2,16 @@
 
 Work through one numbered requirement at a time. Each line describes how to verify it. All bank operations remain simulations until issuer approval and integration testing.
 
-## 1. Interactive wallet (current)
+## 1. Interactive wallet (merged)
 - Browse masked test cards on the dashboard by touch, keyboard or buttons. Keep the compact list for direct selection.
 - Show status and issuer without exposing more than four digits. Opening a drill selects only the chosen active card. Users can review the selection or cancel without changing any card.
 - Handle empty wallets, locked cards and reduced motion. Test mobile and desktop layouts.
 
+## 2. Visual feedback (current)
+- Freeze and thaw a card only after its simulated bank confirms the change. Keep timeouts distinct and respect reduced motion and haptic preferences.
+- Confirm a mixed result only animates successful changes. Reloading should show static frost.
+
 ## Next increments
-2. **Visual feedback.** Freeze and thaw a card only after its simulated bank confirms the change. Keep timeouts distinct and respect reduced motion and haptic preferences.
 3. **Dark mode.** Support light, dark and system themes. Remember the choice and check text contrast on all screens.
 4. **Account security.** Add passkey enrollment and sign-in with a tested recovery path. Follow with a separate change for second factors and session revocation.
 5. **Practice feedback.** Summarize missed responses, time to confirmation and checklist completion. Explain each recommendation without implying real financial protection.
