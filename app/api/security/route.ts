@@ -16,6 +16,17 @@ function reply(data: object, status = 200) {
 const denied = () => reply({ message: "Sign in again to manage security." }, 401);
 const invalid = () => reply({ message: "Check your password and use a fresh code if two-step sign-in is on." }, 400);
 
+// Read-only capability check. No account, credential or configuration data is returned.
+export async function HEAD(request: Request) {
+  const headers = { "Cache-Control": "no-store" };
+  try {
+    const ready = new URL(site().origin).host === request.headers.get("host") && await securityReady();
+    return new Response(null, { status: ready ? 204 : 503, headers });
+  } catch {
+    return new Response(null, { status: 503, headers });
+  }
+}
+
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user.id) return denied();

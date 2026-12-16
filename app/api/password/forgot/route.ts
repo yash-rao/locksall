@@ -1,3 +1,4 @@
+import { site } from "@/lib/security";
 import { NextResponse } from "next/server";
 import { hasDatabaseUrl, isBuildPlaceholderDatabase, prisma } from "@/lib/db";
 import { isMailConfigured, sendPasswordResetEmail } from "@/lib/mailer";
@@ -6,6 +7,7 @@ import { createResetToken, getResetTokenExpiry, hashResetToken } from "@/lib/tok
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function getAppUrl(request: Request) {
+  if (process.env.VERCEL_ENV === "production") return site().origin;
   const configuredUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL;
   if (configuredUrl) return configuredUrl.replace(/\/$/, "");
   return new URL(request.url).origin;

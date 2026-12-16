@@ -51,25 +51,27 @@ For real emails, also add SMTP settings:
 
 The same email setup powers password reset emails and early-access acknowledgement emails.
 
-Vercel runs `npm run build` for preview and production deployments. It generates Prisma Client without modifying the database. This keeps a preview branch from changing the schema used by another deployment.
+Vercel runs `npm run build` and then `node scripts/vercel-release.mjs`. Local and preview builds skip the security migration. Production only runs it after a successful build of `yash-rao/locksall` on `main`. Keep Vercel system environment variables enabled.
 
-For a new database or a schema change, review the schema and run `npm run db:deploy` separately with `DATABASE_URL` set to the intended database before release. Use separate preview and production databases. If Prisma warns about data loss, reconcile the schemas before continuing.
+For a new database or other schema changes, review the schema and run `npm run db:deploy` separately with `DATABASE_URL` set to the intended database before release. Use separate preview and production databases. If Prisma warns about data loss, reconcile the schemas before continuing.
 
 On Vercel, password resets require working SMTP settings. Direct test reset links are available only in local development when SMTP is missing.
 
 ## Account security rollout
 
-Use Node 20.9 or later. Set `NEXTAUTH_URL` to the exact HTTPS origin users open, or the exact HTTP localhost origin for development. Passkeys are scoped to that hostname. Preview and production must have separate databases, secrets and origins. A preview URL with a different host cannot manage credentials for the configured site.
+Use Node 20.9 or later. The production build pins the public authentication origin to `https://www.locksall.com` in `next.config.ts`. Keep the Vercel `NEXTAUTH_URL` setting aligned with it. For development set `NEXTAUTH_URL` to the exact localhost origin. Passkeys are scoped to that hostname. Preview and production must have separate databases, secrets and origins. A preview URL with a different host cannot manage credentials for the configured site.
 
-Before enrollment, set a stable random `AUTHENTICATOR_KEY` of at least 32 bytes in the deployment secret store. Without it the app derives the encryption key from `NEXTAUTH_SECRET`. Changing the effective key without re-encrypting existing secrets will break authenticator verification. Protect and back up the key separately from the database.
+The app derives a separate authenticator encryption key from the stable `NEXTAUTH_SECRET` unless an independent random `AUTHENTICATOR_KEY` of at least 32 bytes is configured before enrollment. Changing the effective key without re-encrypting existing secrets will break authenticator verification. Protect and back up the key separately from the database.
 
-For an existing database on the previous schema, apply the additive migration once from a trusted environment with the intended `DATABASE_URL` set.
+Production uses its existing PostgreSQL `DATABASE_URL`. The release script obtains a transaction-scoped advisory lock and checks the base tables. It applies only `prisma/security.sql` if all four security tables are absent. It checks the resulting columns and constraints even on repeat deployments. An incomplete schema or lock timeout stops deployment. Check the Vercel release log and reconcile schema drift before retrying. Never use a forced reset.
+
+After deployment, verify `HEAD /api/security` returns 204 on the canonical host and that `/api/auth/providers` lists that host. An active user must sign in again to manage sessions. For manual installation on a previous-schema database outside Vercel, run the following once with the intended `DATABASE_URL` set.
 
 ```sh
 npx prisma db execute --schema prisma/schema.prisma --file prisma/security.sql
 ```
 
-For an empty database use the normal schema sync instead. The Vercel build does not migrate data. Coordinate the database change with deployment. Users with older session cookies will be asked to sign in again. Avoid serving older password-only builds against an enrolled database, since those builds do not enforce the second factor. Before the migration, existing password access remains available and the account security panel stays hidden.
+For an empty database use the normal schema sync instead. Users with older session cookies will be asked to sign in again. Avoid serving older password-only builds against an enrolled database, since those builds do not enforce the second factor. Production rejects sign-in if security tables are missing. Local and preview installations on the previous schema retain password sign-in until migrated.
 
 Under **My account → Account security**, register a passkey, configure an authenticator with the displayed setup key, or end another session. Device labels come from the browser and may be inaccurate. Sessions expire after 30 days. A revoked session loses access on its next protected request.
 
@@ -78,7 +80,7 @@ Password sign-in requires a fresh authenticator code when enabled. Five failed c
 Run the security test only against a disposable local database and a localhost server with the matching origin. Set `CHROMIUM_PATH` if Chromium is outside `/usr/bin/chromium`. To include password reset, configure local SMTP capture and set `LOCKSALL_TEST_MAIL` to the file where it writes the latest message.
 
 ```sh
-LOCKSALL_TEST_LOCAL=1 NEXTAUTH_URL=http://localhost:3000 node --test tests/security.test.mjs
+LOCKSALL_TEST_LOCAL=1 NEXTAUTH_URL=http://localhost:3000 node --test tests/security.test.mjs tests/security-release.test.mjs
 ```
 
 ## Scripts

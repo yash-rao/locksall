@@ -7,12 +7,13 @@ import { hashResetToken } from "./tokens";
 // Existing installations keep password access until the additive migration runs.
 // A partial migration or query error must never bypass an enrolled factor.
 export async function securityReady() {
-  const [row] = await prisma.$queryRaw<{ installed: boolean }[]>`
-    SELECT to_regclass('"LoginSession"') IS NOT NULL OR
-           to_regclass('"Authenticator"') IS NOT NULL OR
-           to_regclass('"Passkey"') IS NOT NULL OR
-           to_regclass('"WebChallenge"') IS NOT NULL AS installed`;
-  return row.installed;
+  const [row] = await prisma.$queryRaw<{ present: number }[]>`
+    SELECT count(*)::int AS present FROM information_schema.tables
+    WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'
+    AND table_name IN ('LoginSession','Authenticator','Passkey','WebChallenge')`;
+  if (row.present === 4) return true;
+  if (row.present || process.env.VERCEL_ENV === "production") throw new Error("Incomplete security schema");
+  return false;
 }
 
 export function site() {
