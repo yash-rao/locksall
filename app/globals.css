@@ -5,6 +5,9 @@
 }
 
 :root {
+  --surface: #fff;
+  --tint: #edf4ff;
+  --action: #235df5;
   --ink: #0b1836;
   --muted: #50617d;
   --blue: #235df5;
@@ -16,7 +19,7 @@ body, h1, h2, h3, p, ul, ol {
 }
 
 body {
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   font-family: var(--font-geist-sans), Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -79,4 +82,67 @@ a {
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #091327;
+  --tint: #192f51;
+  --ink: #f0f5ff;
+  --muted: #b3c5e0;
+  --blue: #8abaff;
+  --line: #2a4163;
+  --glass: #11223ddb;
+  --sky: radial-gradient(ellipse at 78% 60%, #204481, transparent 58%), linear-gradient(120deg, #071021, #0d2043);
+}
+
+.theme-picker {
+  display: grid;
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  background: var(--tint);
+  color: var(--blue);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.theme-picker:hover { border-color: var(--blue); }
+.theme-picker:focus-within { outline: 3px solid #659aff; outline-offset: 3px; }
+.theme-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+  font-size: 16px;
+}
+.theme-picker svg { display: none; }
+[data-preference="system"] .theme-picker svg:first-child,
+[data-preference="light"] .theme-picker svg:nth-child(2),
+[data-preference="dark"] .theme-picker svg:nth-child(3) { display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(root) { animation: reveal-theme .46s ease-out; }
+  ::view-transition-old(root) { animation: none; }
+}
+@keyframes reveal-theme {
+  from { clip-path: circle(0 at 85% 0); }
+  to { clip-path: circle(145vmax at 85% 0); }
+}
+
+:root[data-theme="dark"] {
+  --night-blue: var(--blue);
+  --night-muted: var(--muted);
+  --night-ink: var(--ink);
+  --night-line: var(--line);
+  --night-tint: var(--tint);
+  --positive: #82f1cc;
+  --positive-bg: #103e3b;
+  --negative: #ffabbc;
+  --negative-bg: #462235;
+  --warning: #ffda92;
+  --warning-bg: #47341e;
 }

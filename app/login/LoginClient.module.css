@@ -14,7 +14,7 @@
   overflow: hidden;
   background:
     radial-gradient(ellipse at 62% 42%, #b9d4ff 0%, transparent 52%),
-    linear-gradient(155deg, #f9fcff, #deeaff 60%, #f0f6ff);
+    linear-gradient(155deg, #f9fcff, #deeaff 60%, var(--night-tint, #f0f6ff));
 }
 
 .brandSlot {
@@ -82,7 +82,7 @@
 }
 
 .form a {
-  color: #1b52e5;
+  color: var(--night-blue, #1b52e5);
   font-weight: 600;
 }
 
@@ -119,17 +119,17 @@
   width: 100%;
   min-width: 0;
   height: 52px;
-  border: 1px solid #cbd6e6;
+  border: 1px solid var(--night-line, #cbd6e6);
   border-radius: 12px;
   color: inherit;
   padding: 0 15px;
   font-size: 1rem;
   font-weight: 400;
-  background: white;
+  background: var(--surface);
 }
 
 .field input::placeholder {
-  color: #738099;
+  color: var(--night-muted, #738099);
 }
 
 .field input:focus {
@@ -163,7 +163,7 @@
 
 .password button:hover {
   color: var(--blue);
-  background: #edf4ff;
+  background: var(--night-tint, #edf4ff);
 }
 
 .meter {
@@ -184,7 +184,7 @@
 }
 
 .meter .filled {
-  background: var(--blue);
+  background: var(--action);
 }
 
 .submit {
@@ -192,7 +192,7 @@
   min-height: 52px;
   border: none;
   border-radius: 12px;
-  background: var(--blue);
+  background: var(--action);
   color: white;
   font-weight: 600;
   box-shadow: 0 6px 14px #235df52b;
@@ -210,15 +210,15 @@
 .message, .error {
   padding: 12px 16px;
   line-height: 1.5;
-  color: #06543e;
-  background: #e3f9f1;
+  color: var(--positive, #06543e);
+  background: var(--positive-bg, #e3f9f1);
   border-radius: 12px;
   font-size: 0.91rem;
 }
 
 .error {
-  background: #fff0ee;
-  color: #982320;
+  background: var(--negative-bg, #fff0ee);
+  color: var(--negative, #982320);
 }
 
 .switch {
@@ -251,3 +251,14 @@
     padding: clamp(24px, 7vh, 80px) 24px 40px;
   }
 }
+
+.brandSlot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  right: clamp(26px, 4vw, 70px);
+}
+@media (max-width: 800px) {
+  .brandSlot { width: 100%; }
+}
+:global([data-theme="dark"]) .story { background: var(--sky); }

@@ -11,7 +11,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={GeistSans.variable}>
+    <html lang="en" className={GeistSans.variable} suppressHydrationWarning>
+      <head>
+        {/* Resolve the saved theme before the first paint, including on static pages. */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){
+          var root = document.documentElement, choice;
+          try { choice = localStorage.getItem("locksall-theme"); } catch {}
+          if (choice !== "dark" && choice !== "light") choice = "system";
+          root.dataset.preference = choice;
+          root.dataset.theme = choice === "system"
+            ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+            : choice;
+        })()` }} />
+      </head>
       <body>
         <Providers>{children}</Providers>
       </body>

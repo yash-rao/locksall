@@ -9,6 +9,7 @@ import {
   ArrowRight, Plane, ChevronDown, CirclePlay, History, LockKeyhole,
   Menu, ShieldCheck, Smartphone, Wallet, X,
 } from "lucide-react";
+import ThemePicker from "@/components/ThemePicker";
 import Brand from "@/components/Brand";
 import Demo from "./Demo";
 import EarlyAccess from "./EarlyAccess";
@@ -68,6 +69,7 @@ export default function Home() {
             {session?.user?.role === "ADMIN" && <Link href="/admin">Admin</Link>}
           </nav>
           <div className={s.account}>
+            <ThemePicker />
             <Link href={session ? "/account" : "/login"}>{session ? "Account" : "Sign in"}</Link>
             {session ? <Link className={s.button} href="/prototype">Dashboard</Link> :
               <a className={s.button} href="#early-access" onClick={() => setMenuOpen(false)}>Get early access</a>}

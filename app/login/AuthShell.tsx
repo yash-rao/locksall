@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
+import ThemePicker from "@/components/ThemePicker";
 import Brand from "@/components/Brand";
 import styles from "./LoginClient.module.css";
 
@@ -7,7 +8,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
   return (
     <main className={styles.page}>
       <header className={styles.story}>
-        <div className={styles.brandSlot}><Brand /></div>
+        <div className={styles.brandSlot}><Brand /><ThemePicker /></div>
         <div className={styles.intro}>
           <Image
             className={styles.art}

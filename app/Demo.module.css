@@ -274,7 +274,7 @@
   cursor: pointer;
 }
 
-.speed select option { color: var(--ink); background: white; }
+.speed select option { color: var(--ink); background: var(--surface); }
 .speed svg { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); pointer-events: none; }
 
 .controls { align-self: start; margin-top: 20px; }

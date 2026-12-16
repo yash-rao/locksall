@@ -6,7 +6,7 @@
   padding: 0;
   border: 0;
   border-radius: 24px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   box-shadow: 0 25px 90px #05163545;
   font-size: 14px;
@@ -44,7 +44,7 @@
 }
 
 .header p {
-  color: #174add;
+  color: var(--night-blue, #174add);
   font-weight: 600;
 }
 
@@ -61,10 +61,10 @@
   height: 40px;
   flex: none;
   border-radius: 50%;
-  background: #eef3ff;
+  background: var(--night-tint, #eef3ff);
 }
 
-.header button:hover { background: #dfeaff; }
+.header button:hover { background: var(--night-tint, #dfeaff); }
 
 .scroll {
   padding: 0 var(--pad) 18px;
@@ -158,28 +158,28 @@
 .card span, .footer span, .event time { font-size: 13px; color: var(--muted); }
 
 .card b {
-  color: #154cc9;
+  color: var(--night-blue, #154cc9);
   font-weight: 580;
   font-size: 13px;
 }
 
-.card .failed { color: #a33446; }
+.card .failed { color: var(--negative, #a33446); }
 
 .step, .event {
   align-items: start;
   gap: 10px;
   line-height: 1.55;
-  color: #334769;
+  color: var(--night-muted, #334769);
   margin-top: 8px;
 }
 
 .step svg {
   flex: none;
   margin-top: 2px;
-  color: #7082a0;
+  color: var(--night-muted, #7082a0);
 }
 
-.step .done { color: #087858; }
+.step .done { color: var(--positive, #087858); }
 .event time { min-width: 6rem; overflow-wrap: normal; }
 
 .scroll summary {
@@ -187,7 +187,7 @@
   padding: 8px 0;
   font-weight: 600;
   cursor: pointer;
-  color: #154cc9;
+  color: var(--night-blue, #154cc9);
 }
 
 .footer {
@@ -197,7 +197,7 @@
 }
 
 .footer a {
-  background: var(--blue);
+  background: var(--action);
   justify-content: center;
   padding: 12px 16px;
   color: white;
