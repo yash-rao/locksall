@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 200" preserveAspectRatio="none">
+  <defs>
+    <g id="edge" stroke="#efffff" stroke-opacity=".55" stroke-width=".8" stroke-linejoin="round">
+      <path fill="#8beaff" fill-opacity=".45" d="M0 0H125L58 14 91 35 31 27 46 56 17 45 31 94 9 70 0 127Z"/>
+      <path fill="#fff" fill-opacity=".32" d="M0 0L58 14 31 27ZM0 0L17 45 0 71ZM31 27L17 45 46 56ZM9 70L17 45 31 94Z"/>
+      <path fill="none" d="M125 0L31 27 9 70 0 127M0 0L91 35M31 27L74 72 98 81M56 53L73 55M50 47L52 64M17 45L0 127M58 14L152 20"/>
+    </g>
+  </defs>
+  <use href="#edge"/>
+  <use href="#edge" transform="translate(340 200) rotate(180)"/>
+  <use href="#edge" transform="translate(340 0) scale(-.64 .7)"/>
+  <use href="#edge" transform="translate(0 200) scale(.64 -.7)"/>
+</svg>

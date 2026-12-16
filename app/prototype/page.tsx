@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ArrowRight, ChevronRight, History, LockKeyhole, LockKeyholeOpen, NotebookTabs } from "lucide-react";
 import { scenarios, type Incident, type Scenario } from "@/lib/prototype/incident-types";
 import type { AuditEvent, Card } from "@/lib/prototype/store";
+import { Changes } from "./Frost";
 import CardDeck from "./CardDeck";
 import AccountShell from "../account/AccountShell";
 import ui from "../account/account.module.css";
@@ -67,7 +68,7 @@ function Activity({ cards, audit, history, showReport }: {
 
 function Wallet({ login, initial, admin }: { login: string; initial: Scenario | null; admin: boolean }) {
   const router = useRouter();
-  const { snapshot, run, pending, notice, loadError, busy } = useWallet(login);
+  const { changes, haptics, setHaptics, snapshot, run, pending, notice, loadError, busy } = useWallet(login);
   const [focusCard, setFocusCard] = useState<string | null>(null);
   const [setup, setSetup] = useState(initial);
   const [report, setReport] = useState<Incident | null>(null);
@@ -89,6 +90,7 @@ function Wallet({ login, initial, admin }: { login: string; initial: Scenario | 
     >
       {loadError && <p role="alert" className={ui.error}>Card status unavailable. Retrying automatically…</p>}
       {notice && <p role="alert" className={ui.error}>{notice}</p>}
+      <Changes.Provider value={changes}>
       {snapshot && (current ? (
         <>
           <ActiveDrill key={current.id} incident={current} busy={busy} pending={pending} run={run}
@@ -132,13 +134,21 @@ function Wallet({ login, initial, admin }: { login: string; initial: Scenario | 
                   window.scrollTo({ top: 0 });
                 }} />
               )}
+              {!!cards.length && "vibrate" in navigator && (
+                <label><input type="checkbox" checked={haptics} onChange={e => setHaptics(e.target.checked)} /> Vibrate on confirmation</label>
+              )}
               {!cards.length && <p className={ui.empty}>Add a test card from your account.</p>}
             </section>
             <Activity cards={cards} audit={audit} history={history} showReport={setReport} />
           </div>
         </>
       ))}
-      {report && <Report incident={report} onClose={() => setReport(null)} />}
+      </Changes.Provider>
+      {report && (
+        <Changes.Provider value={report === incident ? changes : new Set<string>()}>
+          <Report incident={report} onClose={() => setReport(null)} />
+        </Changes.Provider>
+      )}
     </AccountShell>
   );
 }

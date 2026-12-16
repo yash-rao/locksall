@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, LockKeyhole, Nfc } from "lucide-react";
 import type { Card } from "@/lib/prototype/store";
 import { MaskedCard } from "../account/AccountShell";
+import Frost from "./Frost";
+import frost from "./frost.module.css";
 import s from "./deck.module.css";
 
 type Props = { cards: Card[]; busy: boolean; onPractice: (id: string) => void };
@@ -36,6 +38,7 @@ export default function CardDeck({ cards, busy, onPractice }: Props) {
             if (Math.abs(dx) > Math.max(36, Math.abs(dy) * 1.5)) move(dx < 0 ? 1 : -1);
           }}>
           <div className={s.face} key={card.id} data-color={index % 3}>
+            <Frost id={card.id} locked={locked} />
             <div><strong>{card.label}</strong><Nfc size={22} /></div>
             <span className={s.chip} />
             <div>•••• {card.last4}<small>{locked && <LockKeyhole size={13} />}{locked ? "Locked" : "Active"}</small></div>
@@ -49,7 +52,8 @@ export default function CardDeck({ cards, busy, onPractice }: Props) {
           <button disabled={busy} onClick={() => onPractice(card.id)}>Practice with this card <ArrowRight size={16} /></button>}
       </div>
       {cards.map(item => (
-        <button key={item.id} className={s.choice} aria-pressed={item.id === card.id} onClick={() => select(item.id)}>
+        <button key={item.id} className={`${s.choice} ${frost.surface}`} aria-pressed={item.id === card.id} onClick={() => select(item.id)}>
+          <Frost id={item.id} locked={item.status === "BLOCKED"} />
           <MaskedCard {...item} />
         </button>
       ))}
