@@ -7,12 +7,15 @@ Work through one numbered requirement at a time. Each line describes how to veri
 - Show status and issuer without exposing more than four digits. Opening a drill selects only the chosen active card. Users can review the selection or cancel without changing any card.
 - Handle empty wallets, locked cards and reduced motion. Test mobile and desktop layouts.
 
-## 2. Visual feedback (current)
+## 2. Visual feedback (merged)
 - Freeze and thaw a card only after its simulated bank confirms the change. Keep timeouts distinct and respect reduced motion and haptic preferences.
 - Confirm a mixed result only animates successful changes. Reloading should show static frost.
 
+## 3. Dark mode (current)
+- Support light, dark and system themes. Remember the choice and check text contrast on all screens.
+- Verify system changes, reloads, tab sync and reduced motion.
+
 ## Next increments
-3. **Dark mode.** Support light, dark and system themes. Remember the choice and check text contrast on all screens.
 4. **Account security.** Add passkey enrollment and sign-in with a tested recovery path. Follow with a separate change for second factors and session revocation.
 5. **Practice feedback.** Summarize missed responses, time to confirmation and checklist completion. Explain each recommendation without implying real financial protection.
 6. **Emergency planning.** Save named wallet groups and a travel backup card. Preview exactly which cards an emergency action would affect.

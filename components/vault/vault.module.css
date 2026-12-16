@@ -196,3 +196,10 @@
 @media (prefers-reduced-motion: reduce) {
   .pause, .pulse { display: none; }
 }
+
+:global([data-theme="dark"]) .toggle,
+:global([data-theme="dark"]) .pause {
+  background: var(--glass);
+  border-color: #608ee274;
+  color: var(--ink);
+}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
+import ThemePicker from "@/components/ThemePicker";
 import Brand from "@/components/Brand";
 import styles from "./account.module.css";
 
@@ -21,6 +22,7 @@ export default function AccountShell({ title, subtitle, adminView, dashboardView
         <div className={styles.bar}>
           <Brand />
           <nav aria-label="Account navigation">
+            <ThemePicker />
             {!dashboardView && <Link href="/prototype">Dashboard</Link>}
             {(adminView || dashboardView) && <Link href="/account">Account</Link>}
             {isAdmin && <Link href="/admin">Admin</Link>}

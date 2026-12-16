@@ -1,16 +1,13 @@
 .page {
-  --muted: #50617d;
-  --line: #e0e7f2;
-  --blue: #235df5;
   min-height: 100vh;
   background: radial-gradient(ellipse at 80% 0, #e1edff, transparent 35rem), #f5f8fe;
-  color: #0b1836;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 .header {
   border-bottom: 1px solid var(--line);
-  background: white;
+  background: var(--surface);
 }
 
 .bar,
@@ -79,7 +76,7 @@
   padding: clamp(1.25rem, 2.2vw, 2rem);
   border: 1px solid var(--line);
   border-radius: 22px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 6px 22px #1e43800a;
 }
 
@@ -103,8 +100,8 @@
 .filters span {
   border-radius: 20px;
   padding: 0.2rem 0.52rem;
-  background: #ecf2ff;
-  color: #134ad0;
+  background: var(--night-tint, #ecf2ff);
+  color: var(--night-blue, #134ad0);
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: normal;
@@ -140,8 +137,8 @@
 .panel textarea {
   width: 100%;
   min-width: 0;
-  border: 1px solid #ccd6e7;
-  background: white;
+  border: 1px solid var(--night-line, #ccd6e7);
+  background: var(--surface);
   color: inherit;
   border-radius: 12px;
   padding: 0.75rem 0.9rem;
@@ -155,7 +152,7 @@
 .panel input:focus,
 .panel textarea:focus {
   border-color: var(--blue);
-  outline: 3px solid #e4edff;
+  outline: 3px solid var(--night-line, #e4edff);
 }
 
 .primary,
@@ -167,7 +164,7 @@
   align-items: center;
   min-height: 2.5rem;
   padding: 0.55rem 0.9rem;
-  background: white;
+  background: var(--surface);
   border: 1px solid transparent;
   border-radius: 12px;
   font-size: 0.9rem;
@@ -182,7 +179,7 @@
   min-height: 3rem;
   margin-top: 1.5rem;
   color: white;
-  background: var(--blue);
+  background: var(--action);
   box-shadow: 0 4px 10px #235df520;
 }
 
@@ -191,17 +188,17 @@
 }
 
 .secondary {
-  border-color: #d3def0;
+  border-color: var(--night-line, #d3def0);
 }
 
 .secondary:hover,
 .filters button:hover {
-  color: #134ad0;
-  background: #f0f5ff;
+  color: var(--night-blue, #134ad0);
+  background: var(--night-tint, #f0f5ff);
 }
 
 .panelHead .secondary {
-  color: #134ad0;
+  color: var(--night-blue, #134ad0);
 }
 
 .panel button:disabled {
@@ -211,7 +208,7 @@
 
 .newCard {
   padding: 1rem;
-  background: #f5f8ff;
+  background: var(--night-tint, #f5f8ff);
   border-radius: 14px;
   margin-bottom: 1rem;
 }
@@ -305,13 +302,13 @@
   padding: 0.35rem 0.65rem;
   font-size: 0.8rem;
   font-weight: 550;
-  color: #077657;
-  background: #e4f8f0;
+  color: var(--positive, #077657);
+  background: var(--positive-bg, #e4f8f0);
 }
 
 .blocked {
-  color: #9c3645;
-  background: #ffedf0;
+  color: var(--negative, #9c3645);
+  background: var(--negative-bg, #ffedf0);
 }
 
 .active::before,
@@ -335,7 +332,7 @@
 .remove {
   min-width: 2.5rem;
   padding-inline: 0.55rem;
-  color: #ae2542;
+  color: var(--negative, #ae2542);
 }
 
 .remove[title] {
@@ -343,22 +340,22 @@
 }
 
 .remove:hover {
-  color: #ae2542;
-  background: #ffedf0;
+  color: var(--negative, #ae2542);
+  background: var(--negative-bg, #ffedf0);
 }
 
 .message,
 .error {
   margin-bottom: 1rem;
-  background: #e4f8f0;
-  color: #046747;
+  background: var(--positive-bg, #e4f8f0);
+  color: var(--positive, #046747);
   border-radius: 12px;
   padding: 1rem;
 }
 
 .error {
-  background: #ffedf0;
-  color: #9c3645;
+  background: var(--negative-bg, #ffedf0);
+  color: var(--negative, #9c3645);
 }
 
 .filters {
@@ -374,7 +371,7 @@
 
 .filters button[aria-pressed="true"] {
   color: white;
-  background: var(--blue);
+  background: var(--action);
 }
 
 .record {
@@ -472,8 +469,8 @@
 }
 
 .drillInfo {
-  background: #edf4ff;
-  color: #173976;
+  background: var(--night-tint, #edf4ff);
+  color: var(--night-ink, #173976);
   border-radius: 14px;
   margin-bottom: 18px;
   padding: 18px;
@@ -482,7 +479,7 @@
 }
 
 .drillInfo a {
-  color: #154acb;
+  color: var(--night-blue, #154acb);
   display: inline-block;
   margin-top: 8px;
   font-weight: 620;
@@ -496,4 +493,18 @@
 }
 @keyframes open {
   from { opacity: 0; transform: translateY(-8px); }
+}
+
+:global([data-theme="dark"]) .page {
+  background: radial-gradient(ellipse at 80% 0, #173565, transparent 42rem), #060e1e;
+}
+:global([data-theme="dark"]) .panel {
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px #ffffff0c, 0 14px 40px #01071540;
+}
+.bar nav { flex-wrap: wrap; }
+@media (max-width: 390px) {
+  .bar nav { gap: 7px; font-size: 13px; }
+  .bar .secondary { padding-inline: 8px; }
 }
