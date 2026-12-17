@@ -61,22 +61,31 @@ export async function POST(request: Request) {
     const sid = session?.sid;
     if (!session || !sid) return denied();
     const userId = session.user.id;
-    if (action === "register") {
+    const welcome = action === "welcome" || action === "welcome-save";
+    const binding = welcome ? "welcome:" + sid : sid;
+    if (action === "register" || action === "welcome") {
       // Verify the password before the device creates a new credential.
       const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+      // A second tab may have replaced the signed-in account during signup.
+      if (welcome && (id !== userId || Date.now() - user.createdAt.getTime() > 180000)) {
+        return reply({ available: false });
+      }
       if (typeof password !== "string" || !verifyPassword(password, user.passwordHash)) return invalid();
       const keys = await prisma.passkey.findMany({ where: { userId, rpId: rpID } });
+      if (welcome && (keys.length || await prisma.authenticator.findUnique({ where: { userId } }))) {
+        return reply({ available: false });
+      }
       const options = await generateRegistrationOptions({
         rpName: "LocksAll", rpID, userName: session.user.email!, userID: new TextEncoder().encode(userId),
         authenticatorSelection: { residentKey: "required", userVerification: "required" },
         excludeCredentials: keys.map(key => ({ id: key.id })),
       });
-      await issue(options.challenge, sid);
+      await issue(options.challenge, binding);
       return reply({ options });
     }
 
-    const registration = action === "save" ? await verifyRegistrationResponse({
-      response: credential, expectedChallenge: await consume(sid), expectedOrigin: origin,
+    const registration = action === "save" || action === "welcome-save" ? await verifyRegistrationResponse({
+      response: credential, expectedChallenge: await consume(binding), expectedOrigin: origin,
       expectedRPID: rpID, requireUserVerification: true,
     }) : null;
 
@@ -88,8 +97,14 @@ export async function POST(request: Request) {
         await tx.loginSession.deleteMany({ where: { id, userId } });
         return reply({ message: "Session ended." });
       }
-      const account = await tx.user.findUniqueOrThrow({ where: { id: userId } });
-      if (typeof password !== "string" || !verifyPassword(password, account.passwordHash)) return invalid();
+      if (welcome) {
+        // This single-use, password-authorized challenge can only add the first key.
+        if (!registration?.verified || await tx.passkey.findFirst({ where: { userId } }) ||
+            await tx.authenticator.findUnique({ where: { userId } })) return invalid();
+      } else {
+        const account = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+        if (typeof password !== "string" || !verifyPassword(password, account.passwordHash)) return invalid();
+      }
       if (action === "enable") {
         if (!current.pending || !current.pendingAt || Date.now() - current.pendingAt.getTime() > 600000) {
           return reply({ message: "Setup expired. Start again." }, 400);
