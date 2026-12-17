@@ -1,6 +1,6 @@
-export async function securityRequest(action: string, fields: object = {}) {
+export async function securityRequest(action: string, fields: object = {}, signal?: AbortSignal) {
   const response = await fetch("/api/security", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    signal, method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, ...fields }),
   });
   const data = await response.json();

@@ -7,6 +7,8 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { scenarios } from "@/lib/prototype/incident-types";
+import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
+import PasskeyWelcome from "./PasskeyWelcome";
 import PasswordField from "./PasswordField";
 import styles from "./LoginClient.module.css";
 
@@ -32,6 +34,7 @@ export default function LoginClient() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [welcome, setWelcome] = useState<PublicKeyCredentialCreationOptionsJSON>();
   const [factor, setFactor] = useState(false);
   const [code, setCode] = useState("");
 
@@ -59,6 +62,7 @@ export default function LoginClient() {
     setLoading(true);
 
     try {
+      let newUserId: string | undefined;
       if (createAccount) {
         const res = await fetch("/api/signup", {
           method: "POST",
@@ -69,6 +73,7 @@ export default function LoginClient() {
         const data = await res.json().catch(() => null);
         if (!res.ok) throw new Error(data?.message || "Unable to create account.");
 
+        newUserId = data.user?.id;
         setMessage("Account created. Signing you in…");
       }
 
@@ -91,6 +96,18 @@ export default function LoginClient() {
         throw new Error(createAccount ? "Account created. Please sign in." : "Email or password is incorrect.");
       }
 
+      setPassword("");
+      if (newUserId && window.isSecureContext && window.PublicKeyCredential && typeof navigator.credentials?.create === "function") {
+        // Prepare options only. The user decides whether to open the device prompt.
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4000);
+        const data = await securityRequest("welcome", { password, id: newUserId }, controller.signal)
+          .catch(() => null).finally(() => clearTimeout(timer));
+        if (data?.options) {
+          setWelcome(data.options);
+          return;
+        }
+      }
       router.push(callbackUrl);
       router.refresh();
     } catch (err) {
@@ -99,6 +116,11 @@ export default function LoginClient() {
       setLoading(false);
     }
   }
+
+  if (welcome) return <PasskeyWelcome options={welcome} onContinue={() => {
+    router.replace(callbackUrl);
+    router.refresh();
+  }} />;
 
   return (
     <form className={styles.form} onSubmit={onSubmit}>
